@@ -14,21 +14,23 @@ async function scenario(kind, consent=true) {
   saved[manifest.systemOffset+manifest.systemLength+1024] ^= 1;
   if(kind==='old') saved[manifest.systemOffset+1] ^= 1;
   let mounted=null, boots=0, prompts=0;
+  const dialogs=[];
   const ctx={CpmSystem, console:{error(){}}, cpmHddPromise:null,
-    sasiMedia:kind==='fresh'||kind==='bad' ? null : {name:'cpm.hdd',bytes:saved},
+    sasiMedia:kind==='fresh'||kind==='bad' ? null : {name:kind==='foreign'?'other.hdd':'cpm.hdd',bytes:saved},
     CPM_HDD_NAME:'cpm.hdd', cpmHddBtn:{setAttribute(){},removeAttribute(){}},
     bootModeEl:{},localStorage:{setItem(){}},statusEl:{},sasiTargetEl:{},
     ensurePowerOn:async()=>{},Module:{_emu_set_boot_mode(){}},
     document:{getElementById:()=>({checked:true})},
-    window:{confirm:()=>{prompts++;return consent;}},
+    window:{confirm:(message)=>{dialogs.push(message);prompts++;return consent;}},
     flushSasiPersist:async()=>{},fetchCpmHddImage:async()=>bundled.slice(),
     fetchCpmSystemManifest:async()=>kind==='bad'?{...manifest,hddSha256:'0'.repeat(64)}:manifest,
     mountSasiMedia:()=>{mounted=ctx.sasiMedia.bytes;return true;},
     drives:[],iplBoot:async()=>{boots++;}};
   vm.createContext(ctx);vm.runInContext(launch,ctx);await ctx.launchCpmHdd();
   if(kind==='bad'){assert.equal(boots,0);assert.equal(ctx.statusEl.textContent,'CP/M LAUNCH FAILED');}
-  else if(kind==='old'&&!consent){assert.equal(boots,0);assert.deepEqual(ctx.sasiMedia.bytes,saved);}
+  else if((kind==='old'||kind==='foreign')&&!consent){assert.equal(boots,0);assert.deepEqual(ctx.sasiMedia.bytes,saved);}
   else{assert.equal(boots,1);assert.deepEqual(mounted,kind==='same'?saved:bundled);}
-  assert.equal(prompts,kind==='old'?1:0);
+  assert.equal(prompts,kind==='old'||kind==='foreign'?1:0);
+  for(const message of dialogs){assert.match(message,/[交換入れ替え]/);assert.match(message,/Replace/);assert.match(message,/Save HDF/);}
 }
-(async()=>{await scenario('fresh');await scenario('same');await scenario('old');await scenario('old',false);await scenario('bad');console.log('CP/M launch tests passed (5 scenarios)');})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{await scenario('fresh');await scenario('same');await scenario('old');await scenario('old',false);await scenario('bad');await scenario('foreign');await scenario('foreign',false);console.log('CP/M launch tests passed (7 scenarios; Japanese and English dialogs)');})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -2376,7 +2376,10 @@ function launchCpmHdd() {
         `SASIスロットには別のイメージ (${sasiMedia.name}) が入っています。\n` +
         "CP/M用ハードディスクに入れ替えますか？\n" +
         "（現在のイメージはブラウザ保存から消えます。残したい場合は先に" +
-        "「Save HDF」で書き出してください）");
+        "「Save HDF」で書き出してください）\n\n" +
+        "Replace the disk in the SASI slot with the bundled CP/M disk?\n" +
+        "The current disk will be removed from browser storage.\n" +
+        "Cancel and use Save HDF first to keep your files.");
       if (!replace) {
         statusEl.textContent = "CP/M LAUNCH CANCELLED";
         return;
@@ -2402,6 +2405,9 @@ function launchCpmHdd() {
         await CpmSystem.sha256Hex(stored.subarray(lo, hi)) === bundledHash;
       if (!sameSystem) {
         if (!window.confirm(
+            "保存済みのCP/MディスクをCP/M Plus " + manifest.version + "に交換しますか？\n" +
+            "ディスク配置が変わるため、保存済みディスク内の全ファイルが置き換わります。\n" +
+            "残したい場合はキャンセルし、先に「Save HDF」で保存してください。\n\n" +
             "Replace the saved CP/M disk with CP/M Plus " + manifest.version + "?\n" +
             "The disk layout has changed. All files on the saved disk will be replaced.\n" +
             "Cancel and use Save HDF first if you want to keep them.")) {
