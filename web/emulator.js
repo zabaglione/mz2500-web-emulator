@@ -2187,7 +2187,11 @@ async function powerOn() {
   // core stderr = diagnostics (unimplemented-port notes etc.), not errors;
   // keep them out of the browser's error channel
   statusEl.textContent = "LOADING CORE...";
-  Module = await createMZ2500({ printErr: (t) => console.log("[core]", t) });
+  Module = await createMZ2500({
+    printErr: (t) => console.log("[core]", t),
+    locateFile: (file, prefix) => prefix + file + "?v=" +
+      encodeURIComponent(window.BUILD_ID || "dev"),
+  });
   Module._emu_init(audioCtx.sampleRate);
   Module._emu_set_boot_mode(Number(bootModeEl.value));
   sioAppliedModem = [null, null];
