@@ -48,7 +48,8 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
-    subprocess.run(["node", str(HERE / "web" / "cpm-system.test.cjs")], check=True)
+    for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):
+        subprocess.run(["node", str(HERE / "web" / test)], check=True)
 
     rom_dir = next((d for d in ROM_DIR_CANDIDATES if d.is_dir()), None)
     if rom_dir is None:
@@ -87,7 +88,7 @@ def main() -> None:
         print("d88 provenance SKIPPED (game sources not present; standalone checkout)")
 
     cpm_candidates = [
-        REPO / "os/cpm/build/cpm.hdd",
+        REPO.parent / "cpm-mz2500/build/cpm.hdd",
         REPO / "cpm-mz2500/build/cpm.hdd",
     ]
     cpm_hdd = next((path for path in cpm_candidates if path.is_file()), None)

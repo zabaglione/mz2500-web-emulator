@@ -2,7 +2,7 @@
   "use strict";
 
   const SYSTEM_OFFSET = 32 * 256;
-  const SYSTEM_LENGTH = 80 * 256;
+  const SYSTEM_LENGTH = 160 * 256;
   const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
   const api = {
@@ -29,17 +29,6 @@
       if (manifest.systemSha256 !== systemSha256) {
         throw new Error("CP/M system hash does not match manifest");
       }
-      if (!Array.isArray(manifest.upgradeFrom) || manifest.upgradeFrom.some((entry) =>
-          !entry || !Array.isArray(entry.versions) || entry.versions.length === 0 ||
-          entry.versions.some((version) => !/^v\d+\.\d+\.\d+$/.test(version)) ||
-          !SHA256_PATTERN.test(entry.systemSha256))) {
-        throw new Error("Invalid CP/M upgrade source list");
-      }
-    },
-
-    findUpgradeSource(manifest, systemSha256) {
-      return manifest.upgradeFrom.find((entry) =>
-        entry.systemSha256 === systemSha256) || null;
     },
   };
 

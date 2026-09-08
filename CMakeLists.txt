@@ -168,6 +168,10 @@ else()
   target_link_libraries(test_vram_wait PRIVATE mz2500_core)
   add_test(NAME vram_wait COMMAND test_vram_wait)
 
+  add_executable(test_rtc tests/unit/test_rtc.cpp)
+  target_link_libraries(test_rtc PRIVATE mz2500_core)
+  add_test(NAME rtc COMMAND test_rtc)
+
   add_executable(test_emm tests/unit/test_emm.cpp)
   target_link_libraries(test_emm PRIVATE mz2500_core)
   add_test(NAME emm COMMAND test_emm)

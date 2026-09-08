@@ -20,6 +20,7 @@
 #include "core/opn.h"
 #include "core/printer.h"
 #include "core/sasi.h"
+#include "core/rtc.h"
 #include "core/timing.h"
 #include "core/vram_wait.h"
 #include "core/z80_sio.h"
@@ -741,8 +742,7 @@ private:
     bool int_pending_[4] = {};
     uint64_t tick_next_[2] = {0, 0}; // next fire for sources 0 and 1
     uint64_t last_vblank_frame_ = ~0ULL; // frame whose VBLANK interrupt fired
-    uint8_t rtc_mode_ = 0;        // RP5C15 register Dh (bank select bit0)
-    uint8_t rtc_bank1_[13] = {};  // RP5C15 bank-1 latches (alarm/12h/leap)
+    Rp5c15 rtc_;                // battery-backed state survives machine reset
 
     // 8253, all three channels driven from CPU/192 (31.25 kHz). Channel 0
     // feeds the interrupt controller (MZSD's 125 Hz heartbeat); the firmware

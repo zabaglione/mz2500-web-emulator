@@ -2319,7 +2319,7 @@ function loadNekoDemo() {
   return nekoDemoPromise;
 }
 
-// ---- bundled CP/M 2.2 hard disk -----------------------------------------
+// ---- bundled CP/M Plus hard disk -----------------------------------------
 // One click mounts the bundled, gzip-compressed SASI image and boots it
 // through the dummy IPL's native EH-SASI partition boot (no ROMs needed).
 // The mounted disk lives in the regular SASI slot, so every write persists
@@ -2384,44 +2384,37 @@ function launchCpmHdd() {
       await flushSasiPersist();
       sasiMedia = null;
     }
-    if (!sasiMedia) {
-      statusEl.textContent = "LOADING CP/M HDD...";
-      sasiMedia = {
-        name: CPM_HDD_NAME,
-        bytes: await fetchCpmHddImage(),
-        blockSize: 256,
-        wp: false,
-        inserted: true,
-        target: 0,
-      };
-      sasiTargetEl.value = "0";
-    } else {
-      // A stored system is refreshed only when its hash is an allow-listed
-      // predecessor. Unknown or future revisions are preserved.
-      try {
-        await flushSasiPersist();
-        const [bundled, manifest] = await Promise.all([
-          fetchCpmHddImage(), fetchCpmSystemManifest(),
-        ]);
-        const lo = CpmSystem.SYSTEM_OFFSET;
-        const hi = lo + CpmSystem.SYSTEM_LENGTH;
-        const stored = sasiMedia.bytes;
-        if (stored.length === bundled.length) {
-          const bundledHash = await CpmSystem.sha256Hex(bundled.subarray(lo, hi));
-          CpmSystem.validateManifest(manifest, bundled.length, bundledHash);
-          const storedHash = await CpmSystem.sha256Hex(stored.subarray(lo, hi));
-          const upgradeSource = CpmSystem.findUpgradeSource(manifest, storedHash);
-          if (storedHash !== bundledHash && upgradeSource && window.confirm(
-              `CP/M system ${manifest.version} is available.\n` +
-              "Update only the system area?\n(Your files will be preserved.)")) {
-            stored.set(bundled.subarray(lo, hi), lo);
-          } else if (storedHash !== bundledHash && !upgradeSource) {
-            console.warn("Stored CP/M system is not a known predecessor; preserving it");
-          }
+    statusEl.textContent = "LOADING CP/M PLUS HDD...";
+    const [bundled, manifest] = await Promise.all([
+      fetchCpmHddImage(), fetchCpmSystemManifest(),
+    ]);
+    const lo = CpmSystem.SYSTEM_OFFSET;
+    const hi = lo + CpmSystem.SYSTEM_LENGTH;
+    const bundledHash = await CpmSystem.sha256Hex(bundled.subarray(lo, hi));
+    CpmSystem.validateManifest(manifest, bundled.length, bundledHash);
+    if (await CpmSystem.sha256Hex(bundled) !== manifest.hddSha256) {
+      throw new Error("CP/M HDD hash does not match manifest");
+    }
+    if (sasiMedia) {
+      await flushSasiPersist();
+      const stored = sasiMedia.bytes;
+      const sameSystem = stored.length === bundled.length &&
+        await CpmSystem.sha256Hex(stored.subarray(lo, hi)) === bundledHash;
+      if (!sameSystem) {
+        if (!window.confirm(
+            "Replace the saved CP/M disk with CP/M Plus " + manifest.version + "?\n" +
+            "The disk layout has changed. All files on the saved disk will be replaced.\n" +
+            "Cancel and use Save HDF first if you want to keep them.")) {
+          statusEl.textContent = "CP/M LAUNCH CANCELLED";
+          return;
         }
-      } catch (e) {
-        console.warn("CP/M system refresh skipped", e);
+        sasiMedia = null;
       }
+    }
+    if (!sasiMedia) {
+      sasiMedia = { name: CPM_HDD_NAME, bytes: bundled, blockSize: 256,
+        wp: false, inserted: true, target: 0 };
+      sasiTargetEl.value = "0";
     }
     sasiMedia.inserted = true;
     if (!mountSasiMedia()) {

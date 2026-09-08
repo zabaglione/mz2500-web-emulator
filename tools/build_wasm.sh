@@ -31,14 +31,13 @@ else
 fi
 rm -f web/dist/neko_can_run.d88
 cp build/neko_can_run_demo.d88 web/dist/
-# bundled CP/M 2.2 hard disk (gzip; the page inflates it on demand).
-# Always rebuild from the current source image when either supported checkout
-# layout is present. The committed dist copy is only a standalone fallback.
-CPM_HDD_SOURCE=""
-if [ -f ../os/cpm/build/cpm.hdd ]; then
-    CPM_HDD_SOURCE=../os/cpm/build/cpm.hdd
-elif [ -f ../cpm-mz2500/build/cpm.hdd ]; then
-    CPM_HDD_SOURCE=../cpm-mz2500/build/cpm.hdd
+# Bundled CP/M Plus disk: use the standalone CP/M project only.
+# Never fall back to the obsolete monorepo CP/M 2.2 build.
+CPM_HDD_SOURCE="${CPM_HDD_SOURCE:-}"
+if [ -z "$CPM_HDD_SOURCE" ]; then
+    for candidate in ../../cpm-mz2500/build/cpm.hdd ../cpm-mz2500/build/cpm.hdd; do
+        if [ -f "$candidate" ]; then CPM_HDD_SOURCE="$candidate"; break; fi
+    done
 fi
 if [ -n "$CPM_HDD_SOURCE" ]; then
     gzip -9 -n -c "$CPM_HDD_SOURCE" > build/cpm.hdd.gz

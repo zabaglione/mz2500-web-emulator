@@ -1257,42 +1257,9 @@ uint8_t Mz2500::pit_read_counter(int ch) {
     return (uint8_t)(value >> 8);
 }
 
-// RP5C15 real-time clock: 4-bit registers, bank 0 = current time (served
-// from the host clock so TIME$/date are right), bank 1 = alarm and mode
-// latches (register Dh bit0 selects the bank). BASIC-M25 probes the chip at
-// boot and refuses to arm its clock framework when the reads are garbage.
-uint8_t Mz2500::rtc_read(int reg) {
-    if (reg == 0x0D) return rtc_mode_;
-    if (reg == 0x0E || reg == 0x0F) return 0;
-    if (rtc_mode_ & 1) return rtc_bank1_[reg];
-    std::time_t t = std::time(nullptr);
-    std::tm tm{};
-    localtime_r(&t, &tm);
-    switch (reg) {
-    case 0x0: return (uint8_t)(tm.tm_sec % 10);
-    case 0x1: return (uint8_t)(tm.tm_sec / 10);
-    case 0x2: return (uint8_t)(tm.tm_min % 10);
-    case 0x3: return (uint8_t)(tm.tm_min / 10);
-    case 0x4: return (uint8_t)(tm.tm_hour % 10);
-    case 0x5: return (uint8_t)(tm.tm_hour / 10);
-    case 0x6: return (uint8_t)tm.tm_wday;
-    case 0x7: return (uint8_t)(tm.tm_mday % 10);
-    case 0x8: return (uint8_t)(tm.tm_mday / 10);
-    case 0x9: return (uint8_t)((tm.tm_mon + 1) % 10);
-    case 0xA: return (uint8_t)((tm.tm_mon + 1) / 10);
-    case 0xB: return (uint8_t)(tm.tm_year % 10);
-    case 0xC: return (uint8_t)((tm.tm_year / 10) % 10);
-    default: return 0;
-    }
-}
-
-void Mz2500::rtc_write(int reg, uint8_t value) {
-    if (reg == 0x0D) { rtc_mode_ = value; return; }
-    if (reg == 0x0E || reg == 0x0F) return; // test / reset latches
-    if (rtc_mode_ & 1) rtc_bank1_[reg] = value;
-    // bank-0 time writes are accepted silently; the host clock stays the
-    // source of truth for reads
-}
+// RP5C15 state survives RESET; only construction seeds it from the host.
+uint8_t Mz2500::rtc_read(int reg) { return rtc_.read(reg); }
+void Mz2500::rtc_write(int reg, uint8_t value) { rtc_.write(reg,value); }
 
 void Mz2500::service_interrupts() {
     sio_.advance(cpu_.cyc);
