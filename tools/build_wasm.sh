@@ -47,4 +47,13 @@ else
     echo "no CP/M hard disk available"; exit 1
 fi
 cp build/cpm.hdd.gz web/dist/
+CPM_MIGRATION_SOURCE="${CPM_MIGRATION_SOURCE:-}"
+if [ -z "$CPM_MIGRATION_SOURCE" ] && [ -n "$CPM_HDD_SOURCE" ]; then
+    CPM_MIGRATION_SOURCE="$(dirname "$CPM_HDD_SOURCE")/mz2500-migration-kit.zip"
+fi
+if [ -n "$CPM_MIGRATION_SOURCE" ] && [ -f "$CPM_MIGRATION_SOURCE" ]; then
+    cp "$CPM_MIGRATION_SOURCE" web/dist/mz2500-migration-kit.zip
+elif [ ! -f web/dist/mz2500-migration-kit.zip ]; then
+    echo "no CP/M migration kit available (run make migration in cpm-mz2500)"; exit 1
+fi
 echo "dist ready: web_emulator/web/dist"

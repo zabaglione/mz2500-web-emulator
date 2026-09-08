@@ -17,7 +17,9 @@ struct z80 {
   void (*reti)(z80*);
   void* userdata;
 
-  unsigned long cyc; // cycle count (t-states)
+  // Local modification: fixed-width counter prevents WASM32 rollover during
+  // long CP/M sessions (the device timeline also uses uint64_t).
+  uint64_t cyc; // cycle count (t-states)
 
   uint16_t pc, sp, ix, iy; // special purpose registers
   uint16_t mem_ptr; // "wz" register

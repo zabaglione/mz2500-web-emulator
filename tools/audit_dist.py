@@ -14,6 +14,8 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
+import zipfile
 import pathlib
 import subprocess
 import sys
@@ -26,7 +28,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run_demo.d88", "cpm.hdd.gz",
+    "neko_can_run_demo.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -61,6 +63,9 @@ def main() -> None:
         import gzip as _gzip
         dist_blobs += [(f"{name} (inflated)", _gzip.decompress(blob))
                        for name, blob in list(dist_blobs) if name.endswith(".gz")]
+        for path in DIST.glob("*.zip"):
+            with zipfile.ZipFile(path) as archive:
+                dist_blobs += [(f"{path.name}/{name}", archive.read(name)) for name in archive.namelist()]
         windows = 0
         for rom in sorted(rom_dir.glob("*.rom")):
             data = rom.read_bytes()
@@ -87,7 +92,7 @@ def main() -> None:
     else:
         print("d88 provenance SKIPPED (game sources not present; standalone checkout)")
 
-    cpm_candidates = [
+    cpm_candidates = [pathlib.Path(os.environ["CPM_HDD_SOURCE"])] if os.environ.get("CPM_HDD_SOURCE") else [
         REPO.parent / "cpm-mz2500/build/cpm.hdd",
         REPO / "cpm-mz2500/build/cpm.hdd",
     ]
@@ -112,6 +117,21 @@ def main() -> None:
         fail("CP/M manifest version does not match the boot banner")
     print(f"cpm.hdd provenance OK ({manifest['version']}, matches {cpm_hdd})")
 
+    kit = DIST / "mz2500-migration-kit.zip"
+    source_kit = cpm_hdd.parent / kit.name
+    if not source_kit.is_file() or kit.read_bytes() != source_kit.read_bytes():
+        fail("migration kit differs from the CP/M build")
+    allowed = {"cpm_migrate.d88", "migration_blank.d88", "MIGRATE.COM", "FORMAT.COM",
+               "docs/migration.md", "tools/migration_archive.py", "tools/d88.py",
+               "LICENSES.md", "LICENSE", "licenses/CPM.txt", "SHA256SUMS"}
+    with zipfile.ZipFile(kit) as archive:
+        if set(archive.namelist()) != allowed or archive.testzip():
+            fail("unexpected migration kit contents")
+        for line in archive.read("SHA256SUMS").decode().splitlines():
+            digest, name = line.split("  ", 1)
+            if hashlib.sha256(archive.read(name)).hexdigest() != digest:
+                fail("migration kit checksum mismatch")
+    print("migration kit provenance and checksums OK")
     print("AUDIT PASSED")
 
 

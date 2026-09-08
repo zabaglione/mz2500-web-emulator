@@ -224,3 +224,19 @@ AIエージェント（Claude Code等）がキー入力・画面テキスト読�
 claude-famicom-emu（GOROman氏）。MZ-2500のI/O仕様の確認では、
 [紅茶羊羹さんのMZ-2500資料](http://www.maroon.dti.ne.jp/youkan/mz2500/index.html)を
 参考にさせていただきました。
+
+### CP/M Plus migration kit
+
+The CP/M button boots the banked, RTC-enabled CP/M Plus v3.1.0 HDD. The SASI panel
+also offers a migration kit ZIP containing the boot FD, MIGRATE, drive-selectable
+FORMAT, and instructions. Load its cpm_migrate.d88 into FDD A and boot in 2500 mode.
+Physical MZ-2500 formatting and migration remain unverified on hardware.
+
+The Z80 counter uses 64 bits on native and WASM builds to support long migration
+sessions. Run the WASM rollover regression with:
+
+```sh
+emcc -O2 -I vendor tools/test_cycle_counter.c vendor/z80/z80.c \
+  -sENVIRONMENT=node -sSINGLE_FILE=1 -o build/test_cycle_counter.cjs
+node build/test_cycle_counter.cjs
+```
