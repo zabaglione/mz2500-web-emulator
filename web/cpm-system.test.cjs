@@ -11,7 +11,7 @@ async function main() {
   CpmSystem.validateManifest(manifest, manifest.hddSize, manifest.systemSha256);
   assert.equal(CpmSystem.SYSTEM_OFFSET, 8192);
   assert.equal(CpmSystem.SYSTEM_LENGTH, 40960);
-  assert.equal(manifest.version, "v3.1.0");
+  assert.equal(manifest.version, "v3.1.2");
   assert.equal("upgradeFrom" in manifest, false);
   assert.throws(() => CpmSystem.validateManifest(manifest, manifest.hddSize + 1,
     manifest.systemSha256));

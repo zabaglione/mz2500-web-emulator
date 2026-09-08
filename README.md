@@ -29,7 +29,7 @@ IPLPROブート実装で起動できます。可変レコードや独自IPLを�
 [BOOTH（ザバイオーネ研究室）](https://zabaglione.booth.pm/items/8672891) にて配布中。
 同梱デモは画面下の **NEKO** ボタンで明示的に起動し、保存済みD88を上書きしません。
 
-もうひとつの同梱イメージとして、**CP/M Plus 3（移植版v3.1.0）のハードディスク**
+もうひとつの同梱イメージとして、**CP/M Plus 3（移植版v3.1.2）のハードディスク**
 （[cpm-mz2500](https://github.com/zabaglione/cpm-mz2500)、開発ツール・言語入り）を
 画面下の **CP/M** ボタンから起動できます。内蔵IPLがEH-SASI形式のパーティション表を
 直接読んでHDDブートするため、ROM登録は不要です。HDDへの書き込みはブラウザに
@@ -227,7 +227,7 @@ claude-famicom-emu（GOROman氏）。MZ-2500のI/O仕様の確認では、
 
 ### CP/M Plus migration kit
 
-The CP/M button boots the banked, RTC-enabled CP/M Plus v3.1.0 HDD. The SASI panel
+The CP/M button boots the banked, RTC-enabled CP/M Plus v3.1.2 HDD. The SASI panel
 also offers a migration kit ZIP containing the boot FD, MIGRATE, drive-selectable
 FORMAT, and instructions. Load its cpm_migrate.d88 into FDD A and boot in 2500 mode.
 Physical MZ-2500 formatting and migration remain unverified on hardware.
@@ -240,3 +240,5 @@ emcc -O2 -I vendor tools/test_cycle_counter.c vendor/z80/z80.c \
   -sENVIRONMENT=node -sSINGLE_FILE=1 -o build/test_cycle_counter.cjs
 node build/test_cycle_counter.cjs
 ```
+
+CP/M v3.1.2 batches bank transfers. Measured emulated HDD boot time fell from 12.47s to 7.05s, and first A: to B: selection from 1.59s to 0.97s with formatted media. The disk layout is unchanged; existing CP/M Plus HDD files can be retained by using PUTSYS from the new boot FD.

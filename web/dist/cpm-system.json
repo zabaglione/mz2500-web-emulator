@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "v3.1.0",
+  "version": "v3.1.2",
   "hddSize": 22437888,
-  "hddSha256": "8dd199b66bcef4e1f5378ea2e269d7125c841eefa01a26f127aaeebfa33f07f3",
+  "hddSha256": "2b6675bb6559ba3cf2385a136b8fe67f0886525e585dbe7c4c89258e9b0e94ff",
   "systemOffset": 8192,
   "systemLength": 40960,
-  "systemSha256": "aec950a38d942b6527acbcf57ea6e160d03355b4d0a202658c795433873242dd"
+  "systemSha256": "0254acb3d71265c5f4bc476d782b24b884aaaa27b4f0f9522419f23b68d76060"
 }

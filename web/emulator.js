@@ -2410,10 +2410,10 @@ function launchCpmHdd() {
       if (!sameSystem) {
         if (!window.confirm(
             "保存済みのCP/MディスクをCP/M Plus " + manifest.version + "に交換しますか？\n" +
-            "ディスク配置が変わるため、保存済みディスク内の全ファイルが置き換わります。\n" +
+            "保存済みディスク内の全ファイルが同梱イメージの内容に置き換わります。\n" +
             "残したい場合はキャンセルし、先に「Save HDF」で保存してください。\n\n" +
             "Replace the saved CP/M disk with CP/M Plus " + manifest.version + "?\n" +
-            "The disk layout has changed. All files on the saved disk will be replaced.\n" +
+            "All files on the saved disk will be replaced with the bundled image.\n" +
             "Cancel and use Save HDF first if you want to keep them.")) {
           statusEl.textContent = "CP/M LAUNCH CANCELLED";
           return;
