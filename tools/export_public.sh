@@ -29,6 +29,7 @@ mkdir -p "$TARGET/.github/workflows"
 cp public/deploy.yml "$TARGET/.github/workflows/deploy.yml"
 mkdir -p "$TARGET/docs/research"
 cp ../docs/research/referent-table-super-mz-unimplemented-audit.md \
+   ../docs/research/cmt-compatibility.md \
    ../docs/research/emuz-compat-rom-blackbox.md \
    ../docs/research/super-mz-unimplemented-audit.md \
    "$TARGET/docs/research/"

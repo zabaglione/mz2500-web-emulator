@@ -305,7 +305,7 @@ public:
         return cmt_.load_wav(data, size);
     }
     bool insert_cmt_mzf(const uint8_t* data, size_t size) {
-        return cmt_.load_mzf(data, size, boot_mode_ == 2);
+        return cmt_.load_mzf(data, size);
     }
     bool create_blank_cmt(uint32_t seconds) { return cmt_.create_blank(seconds, 22050); }
     void eject_cmt() { cmt_.eject(); }

@@ -83,9 +83,10 @@ MZ-2500 のうち、IPLPRO ブートのゲームソフトが使う範囲を実�
   音声入力と未校正ミックスゲインを明示的に選択可能
 - MZ-1R37 640KB EMM（ポートACh/ADh。SBディスクマガジン「星くずばこ」が
   認識して実動作することを確認済み）
-- 内蔵CMTデッキ（PCM WAVと標準MZF論理テープ `.mzf` / `.mzt` / `.m12`、
+- 内蔵CMTデッキ（PCM WAV／MTIと標準論理テープ `.mzf` / `.mzt` / `.m12`、
   再生/録音/早送り/巻戻し、8255操作線、センサ、オートリワインド、
-  MZ-80B固有のパルス幅と操作、実IPLのCMT選択による自動再生、ブラウザ内保存）。
+  MZ-2000／80B共通の333／667µs相当のパルスとモード別操作、
+  実IPLのCMT選択による自動再生、ブラウザ内保存）。
   論理テープは未変更なら元形式を保持し、録音後はタイミングを失わないWAVとして保存
 - セントロニクス系プリンタポート（FEh/FFh、STB/PRIM、BUSY/ACK、割込、
   生バイト列の表示・保存）
@@ -99,7 +100,8 @@ MZ-2500 のうち、IPLPRO ブートのゲームソフトが使う範囲を実�
   IPL/KANJI ROMが必要で、MZ-2000/MZ-80B本体のIPL/CG ROMは使用しません。
   ROM構成はEmuZ-2500のバイナリを外から比較して確認しました。MZ-80Bモードでは
   付属BASICカセット `SB-5510` のMZFイメージを実IPLが自動再生し、BASICまで
-  起動することを確認済みです。MZ-2000のカセット起動は未確認です
+  起動することを確認済みです。両モードで自作512バイトのMZT／PCM WAVを
+  実IPLから読み込み、転送内容の全バイト一致と実行まで確認しています
 - 同一インスタンスでの再起動。CPU/周辺デバイスのRESET対象と、RAM・VRAM・
   PCG・RTC・EMMなど保持する記憶を分離し、OPN/Y8950、G-CRTC、CRTC、
   PPI/PIO/SIO、8253、外側ラッチを共通RESETへ戻します。資料で確定できない
@@ -123,8 +125,16 @@ TV/電話/音声合成オプション、SIOの同期式を実機コネクタま�
 に、EmuZ内部を参照しない比較条件と未確認境界を記録しています。
 
 MZFは128バイトのヘッダーと、ヘッダー内で宣言されたサイズのデータを読み込みます。
-MZT/M12は同じ内容の互換拡張子として扱います。`.cmt`は機種間で意味が異なるため
-対象外です。RIFF/WAVEは拡張子にかかわらず内容で判定します。
+MZT/M12は同じ内容の拡張子として扱い、ヘッダー＋データの連結にも対応します。
+RIFF/WAVEは拡張子にかかわらず内容で判定し、通常のMTIも読み込めます。
+PCMは8／16／24／32bitを受け付け、複数チャンネルは平均してモノラルにします。
+圧縮WAV、`mz20`ヘッダー付きMZF、MZT＋WAVのMTW、先頭を改変したMTI、
+サイズ未記録のシーケンシャルデータ、ヘッダーのない追加ブロック、機種固有CMT形式は未対応です。
+MTWのWAV部分だけでは第1段を含まないため、完全なテープ全体のPCM WAVを使用してください。
+形式・検証範囲・資料は [`docs/research/cmt-compatibility.md`](docs/research/cmt-compatibility.md) にまとめています。
+
+カセット起動はMODEを選んでIPLを押し、媒体選択画面でテープを読み込んでCキーを押します。
+再試行時は再挿入で先頭へ戻します。再生はIPLが開始します。
 
 CMTの3桁カウンターは、現在位置をテープ全長に対して`000`〜`999`へ換算する
 簡易表示です。実機のリール径や巻き取り量に伴う回転数の非線形変化は再現して
@@ -139,6 +149,7 @@ CMTの3桁カウンターは、現在位置をテープ全長に対して`000`�
 tools/build_native.sh     # macOSネイティブCLI（ヘッドレス検証用）
 tools/build_wasm.sh       # WASM + web/dist（要 emscripten）
 tools/test_special_d88_boot.sh PATH_TO_D88 PATH_TO_ROM_DIR  # private canary boot check
+node tools/test_cmt_ipl.cjs PATH_TO_ROM_DIR  # generated MZT/WAV, real IPL acceptance
 python3 -m http.server 8425 --directory web/dist
 ```
 

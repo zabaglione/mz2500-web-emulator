@@ -37,7 +37,7 @@ void append_le32(std::vector<uint8_t>& out, uint32_t value) {
 }
 
 int32_t decode_pcm(const uint8_t* p, int bits) {
-    if (bits == 8) return (static_cast<int32_t>(p[0]) - 128) << 8;
+    if (bits == 8) return (static_cast<int32_t>(p[0]) - 128) * 256;
     if (bits == 16) return static_cast<int16_t>(read_le16(p));
     if (bits == 24) {
         int32_t v = p[0] | (p[1] << 8) | (p[2] << 16);
@@ -55,12 +55,6 @@ struct LogicalTapeRecord {
 
 class LogicalTapeEncoder {
 public:
-    explicit LogicalTapeEncoder(bool mz80b_mode)
-        : long_low_(mz80b_mode ? 14 : 21),
-          long_high_(mz80b_mode ? 15 : 22),
-          short_low_(mz80b_mode ? 7 : 11),
-          short_high_(mz80b_mode ? 8 : 12) {}
-
     bool encode(const std::vector<LogicalTapeRecord>& records,
                 std::vector<int16_t>& out) {
         samples_ = &out;
@@ -83,8 +77,11 @@ private:
     }
 
     bool pulse(bool long_pulse) {
-        const size_t low = long_pulse ? long_low_ : short_low_;
-        const size_t high = long_pulse ? long_high_ : short_high_;
+        // Both decks specify 333/667 us (MZ-2000 Owner's Manual p.150;
+        // MZ-80B Service Manual p.2). At 44.1 kHz these are 15/29 samples.
+        // MZ-700's slower pulses cannot be used in MZ-2000 mode.
+        const size_t low = long_pulse ? 14 : 7;
+        const size_t high = long_pulse ? 15 : 8;
         return level(-LOGICAL_TAPE_LEVEL, low) &&
                level(LOGICAL_TAPE_LEVEL, high);
     }
@@ -130,10 +127,6 @@ private:
     }
 
     std::vector<int16_t>* samples_ = nullptr;
-    size_t long_low_;
-    size_t long_high_;
-    size_t short_low_;
-    size_t short_high_;
 };
 
 } // namespace
@@ -170,6 +163,12 @@ bool CmtDeck::load_wav(const uint8_t* data, size_t size) {
     if (!data || size < 44 || std::memcmp(data, "RIFF", 4) != 0 ||
         std::memcmp(data + 8, "WAVE", 4) != 0)
         return false;
+    // Do not scan unrelated trailers as chunks. Some PCM writers leave a
+    // stale RIFF length; a data chunk beginning inside RIFF may extend past
+    // it, but its full declared payload must exist in the input file.
+    const uint32_t riff_size = read_le32(data + 4);
+    if (riff_size < 36 || riff_size > size - 8) return false;
+    const size_t riff_end = static_cast<size_t>(riff_size) + 8;
 
     uint16_t format = 0;
     uint16_t channels = 0;
@@ -177,10 +176,12 @@ bool CmtDeck::load_wav(const uint8_t* data, size_t size) {
     uint32_t rate = 0;
     const uint8_t* pcm = nullptr;
     size_t pcm_size = 0;
-    for (size_t off = 12; off + 8 <= size;) {
+    for (size_t off = 12; off + 8 <= riff_end;) {
         const uint32_t chunk_size = read_le32(data + off + 4);
         const size_t body = off + 8;
         if (body > size || chunk_size > size - body) return false;
+        if (chunk_size > riff_end - body && std::memcmp(data + off, "data", 4) != 0)
+            return false;
         if (std::memcmp(data + off, "fmt ", 4) == 0 && chunk_size >= 16) {
             format = read_le16(data + body);
             channels = read_le16(data + body + 2);
@@ -216,8 +217,11 @@ bool CmtDeck::load_wav(const uint8_t* data, size_t size) {
     return true;
 }
 
-bool CmtDeck::load_mzf(const uint8_t* data, size_t size, bool mz80b_mode) {
+bool CmtDeck::load_mzf(const uint8_t* data, size_t size) {
     if (!data || size < 129) return false;
+    // The signature-bearing MZF container has extra checksum fields and is
+    // not the header + data format. Never reinterpret it as a plain record.
+    if (std::memcmp(data, "mz20", 4) == 0) return false;
 
     std::vector<LogicalTapeRecord> records;
     for (size_t offset = 0; offset < size;) {
@@ -235,12 +239,11 @@ bool CmtDeck::load_mzf(const uint8_t* data, size_t size, bool mz80b_mode) {
         : static_cast<size_t>(1000000) + size * static_cast<size_t>(800);
     try {
         samples.reserve(reserve_hint);
-        LogicalTapeEncoder encoder(mz80b_mode);
+        LogicalTapeEncoder encoder;
         if (!encoder.encode(records, samples)) return false;
     } catch (...) {
         return false;
     }
-    mz80b_mode_ = mz80b_mode;
     set_media(std::move(samples), LOGICAL_TAPE_RATE);
     return true;
 }

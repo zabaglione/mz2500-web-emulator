@@ -12,11 +12,11 @@
 <meta property="og:description" content="標準形式と特殊フォーマットのD88をブラウザ内に保存して使えるMZ-2500エミュレータ。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2216%22 fill=%22%23101214%22/><path fill=%22%23d3b25c%22 d=%22M15 75V25h15l20 25 20-25h15v50H70V48L50 72 30 48v27z%22/></svg>">
-<link rel="stylesheet" href="style.css?v=20260909012725">
+<link rel="stylesheet" href="style.css?v=20260910232810">
 </head>
 <body>
 <main>
-  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20260909012725</span></h1>
+  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20260910232810</span></h1>
   <div id="layout">
   <aside id="left-pane">
   <details id="help-config" class="help-menu">
@@ -52,8 +52,8 @@
         NEKOボタンで起動した同梱デモは保存済みD88を上書きしません。</p>
       <p>画面下の DETAIL で、前面メディア部を通常のコンパクト表示と実機風の詳細表示に切り替えます。
         選択した表示はこのブラウザに保存されます。</p>
-      <p>CMTはWAVに加え、MZ系の標準論理テープMZFを読み込めます。
-        同じ内容を持つ .mzt / .m12 も互換拡張子として受け付けます。</p>
+      <p>CMTはPCM WAV（同じ内容の .mti を含む）と、標準MZT／MZF／M12を読み込めます。
+        複数のヘッダー＋データを連結した標準論理テープにも対応しています。</p>
       <p class="fine">各操作の短い説明は、ボタンへマウスを1秒重ねるか、キーボードで1秒フォーカスすると表示されます。</p>
     </details>
   </details>
@@ -149,14 +149,18 @@
   </details>
   <details id="cmt-config">
     <summary>CMT data recorder</summary>
-    <p class="fine">画面下のボイスレコーダでWAV、およびMZ論理テープ
+    <p class="fine">画面下のボイスレコーダでPCM WAV／MTI、およびMZ論理テープ
       （.mzf / .mzt / .m12）を操作します。カセット窓の下にあるアイコンは、
       左から読込、再挿入、5分のブランク作成、ライトプロテクト、保存です。</p>
-    <p class="fine">WAVはパルス幅を保って読み書きします。論理テープは現在のMODEに合うパルスへ変換し、
-      未変更なら元形式のまま保存、録音で変更するとWAVになります。曖昧な.cmt拡張子は対象外です。
+    <p class="fine">WAVはパルス幅を保って読み書きします。論理テープは2000／80Bの共通パルスへ変換し、
+      未変更なら元形式のまま保存、録音で変更するとWAVになります。
+      mz20ヘッダー付きMZF、MTW、先頭を改変したMTI、サイズ未記録のデータ形式は未対応です。
       MIC・EARとRECキーは実機のアナログ音声トラック用で、現在は外観と状態表示のみです。</p>
     <p class="fine">確認済み：MZ-80Bモードでは、付属BASICカセット SB-5510 のMZFイメージが
-      実IPLから自動再生され、BASICまで起動します。MZ-2000のカセット起動は未確認です。</p>
+      実IPLから自動再生され、BASICまで起動します。両モードで自作の標準MZT／WAVを
+      実IPLから読み込み、転送内容とプログラム実行を確認しています。</p>
+    <p class="fine">カセット起動：MODEを選んでIPLを押し、媒体選択画面が出たらテープを読み込んで
+      Cキーを押します。読み込み済みなら再挿入で先頭へ戻せます。再生はIPLが開始します。</p>
   </details>
   <details id="sasi-config">
     <summary>SASI hard disk (MZ-1E30)</summary>
@@ -168,7 +172,7 @@
       パーティション表を内蔵IPLが直接読むため、ROM不要）。イメージ単体は
       <a href="https://github.com/zabaglione/cpm-mz2500" target="_blank"
       rel="noopener">cpm-mz2500</a> で配布しています。</p>
-    <p class="fine"><a href="mz2500-migration-kit.zip?v=20260909012725" download>
+    <p class="fine"><a href="mz2500-migration-kit.zip?v=20260910232810" download>
       CP/M 3 移行キット / Migration kit (ZIP)</a><br>
       起動FD・MIGRATE・FORMAT・操作手順を同梱。ZIP内のcpm_migrate.d88をFDD Aへ読み込み、
       2500モードでIPLから起動してください。 / Includes the boot FD, MIGRATE, FORMAT and instructions.
@@ -286,7 +290,7 @@
         <output id="cmt-state">POWER OFF</output>
         <div class="cmt-media-actions" aria-label="CMT media actions">
           <button id="cmt-load" class="cmt-media-button" type="button" aria-label="Load tape image"
-            data-tooltip="WAV / MZF / MZT / M12を読み込む">
+            data-tooltip="PCM WAV / MTI / MZF / MZT / M12を読み込む">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/><path d="M8 14h8"/></svg>
           </button>
           <button id="cmt-insert" class="cmt-media-button" type="button" aria-label="Insert tape"
@@ -306,7 +310,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4"/><path d="M5 16v4h14v-4"/></svg>
           </button>
         </div>
-        <input type="file" id="cmt-file" accept=".wav,.mzf,.mzt,.m12,audio/wav" class="offscreen">
+        <input type="file" id="cmt-file" accept=".wav,.mti,.mzf,.mzt,.m12,audio/wav" class="offscreen">
       </div>
 
       <div class="cmt-transport-panel">
@@ -519,7 +523,7 @@
       <strong>すべてのソフトウェアの動作を保証するものではありません。</strong>
       未実装の周辺機器や、実機と挙動が異なる箇所が残っています。</p>
     <p class="fine">互換モードの媒体確認：MZ-80B付属BASICカセット SB-5510 は起動確認済みです。
-      MZ-2000のカセット起動は未確認です。</p>
+      両モードの自作MZT／WAVは実IPLによる読み込み・実行を確認済みです。実機テープでの検証は未実施です。</p>
     <p class="fine">通常起動は本体ROM不使用（ネイティブ代替IPL）。ゲーム: (C) 2026 ZABAGLIONE PROJECT ／
       エミュレータ: MIT License、CPUコア: superzazu/z80 (MIT)、FM音源: ymfm (BSD-3-Clause)。
       EmuZ-2500（Common Source Code Project）は、外部から動作を比較するゴールドマスターとしてのみ
@@ -537,9 +541,9 @@
   </aside>
   </div>
 </main>
-<script>window.BUILD_ID = "20260909012725";</script>
-<script src="mz2500w.js?v=20260909012725"></script>
-<script src="cpm-system.js?v=20260909012725"></script>
-<script src="emulator.js?v=20260909012725"></script>
+<script>window.BUILD_ID = "20260910232810";</script>
+<script src="mz2500w.js?v=20260910232810"></script>
+<script src="cpm-system.js?v=20260910232810"></script>
+<script src="emulator.js?v=20260910232810"></script>
 </body>
 </html>

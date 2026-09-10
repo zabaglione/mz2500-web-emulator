@@ -749,14 +749,38 @@ function detectTapeKind(bytes) {
   return isWavTape(bytes) ? "wav" : "mzf";
 }
 
+function tapeImageError(bytes) {
+  if (isWavTape(bytes)) return null; // PCM validation is performed by the core.
+  if (bytes.length >= 4 && bytes[0] === 0x6D && bytes[1] === 0x7A &&
+      bytes[2] === 0x32 && bytes[3] === 0x30)
+    return "CMT: MZ20 CONTAINER NOT SUPPORTED - USE STANDARD MZT OR PCM WAV";
+  if (bytes.length >= 12 && bytes[0] === 0x36 &&
+      bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45)
+    return "CMT: PATCHED MTI NOT SUPPORTED - USE ORIGINAL PCM WAV";
+  for (let offset = 0; offset < bytes.length;) {
+    if (offset > 0 && isWavTape(bytes.subarray(offset)))
+      return "CMT: MTW NOT SUPPORTED - USE A COMPLETE PCM WAV TAPE";
+    if (bytes.length - offset < 128)
+      return "CMT: TRUNCATED MZT HEADER";
+    const size = bytes[offset + 0x12] | (bytes[offset + 0x13] << 8);
+    if (!size)
+      return "CMT: MZT RECORD REQUIRES A NONZERO DATA SIZE";
+    if (size > bytes.length - offset - 128)
+      return "CMT: TRUNCATED MZT DATA";
+    offset += 128 + size;
+  }
+  return bytes.length ? null : "CMT: EMPTY TAPE IMAGE";
+}
+
 function wavTapeName(name) {
   const source = name || "tape";
-  const base = source.replace(/\.(?:wav|mzt|mzf|m12)$/i, "");
+  const base = source.replace(/\.(?:wav|mti|mzt|mzf|m12)$/i, "");
   return `${base || "tape"}.wav`;
 }
 
 function mountCmtMedia() {
   if (!Module || !cmtMedia || !cmtMedia.bytes.length) return false;
+  if (tapeImageError(cmtMedia.bytes)) return false;
   const kind = detectTapeKind(cmtMedia.bytes);
   const ptr = Module._malloc(cmtMedia.bytes.length);
   Module.HEAPU8.set(cmtMedia.bytes, ptr);
@@ -856,6 +880,11 @@ cmtFileEl.addEventListener("change", async () => {
   cmtFileEl.value = "";
   if (!file) return;
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const error = tapeImageError(bytes);
+  if (error) {
+    statusEl.textContent = error;
+    return;
+  }
   const candidate = { name: file.name, bytes, kind: detectTapeKind(bytes),
                       wp: true, inserted: true };
   const previous = cmtMedia;
