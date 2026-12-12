@@ -22,7 +22,14 @@
   <details id="help-config" class="help-menu">
     <summary>ヘルプ</summary>
     <details class="help-topic">
-      <summary>デモゲームの遊び方</summary>
+      <summary>同梱ゲームの遊び方</summary>
+      <p>電源が入っていなくても、画面下の <strong>KITSUNE</strong> を押すと
+        『KITSUNE — Moonlit Pass』全編を遊べます。ROMの登録は不要です。
+        ハートが順に点灯している間はディスクを読み込んでいます。</p>
+      <p>Space または Z で開始・決定。左右で移動、Space または上でジャンプ、下で足場を降ります。
+        Z で狐火を撃ち、長押しして星が出たら離すと貫通弾になります。分岐は上下で選びます。</p>
+      <p class="fine">方向はテンキー 2・4・6・8 または矢印キー。ゲームパッドはトリガ1でジャンプ、トリガ2で狐火。
+        <a href="https://zabaglione.booth.pm/items/9366899" target="_blank" rel="noopener">BOOTHでD88と図解マニュアルを無料配布中</a>。</p>
       <p>画面下の <strong>NEKO</strong> を押すと、MODEを2500へ切り替えて
         同梱の NEKO CAN RUN デモ版を起動します。</p>
       <p>SPACE = 決定 / ジャンプ ・ カーソルキー = 移動 ・ Z = ダッシュ<br>
@@ -48,8 +55,8 @@
         特殊フォーマットの D88 にも対応しています。IPLPRO互換でない D88 の起動には、
         利用者所有の <code>ipl.rom</code> を ROMスロットへ登録してください。</p>
       <p>POWER ONでは、ユーザーが保存したD88があれば自動的に再挿入します。
-        保存済みD88がなければ無ディスクで待機し、同梱デモを勝手に挿入しません。
-        NEKOボタンで起動した同梱デモは保存済みD88を上書きしません。</p>
+        保存済みD88がなければ無ディスクで待機し、同梱ゲームを自動で挿入しません。
+        NEKO・KITSUNEボタンで起動したゲームは保存済みD88を上書きしません。</p>
       <p>画面下の DETAIL で、前面メディア部を通常のコンパクト表示と実機風の詳細表示に切り替えます。
         選択した表示はこのブラウザに保存されます。</p>
       <p>CMTはPCM WAV（同じ内容の .mti を含む）と、標準MZT／MZF／M12を読み込めます。
@@ -60,7 +67,7 @@
   <details id="hw-config">
     <summary>ハードウェア構成（拡張ボード）</summary>
     <p class="fine">実機のオプションボード相当。変更は保存され、RAM/GRAMはIPL後に反映されます。
-      同梱デモは既定構成（すべてON）を前提としています。</p>
+      KITSUNEボタンからの起動時は増設ビデオRAMとMZ-1M10が一時的に有効になります。</p>
     <label class="fine"><input type="checkbox" id="hw-expram" checked> 拡張RAM（128KB→256KB、バンク10h-1Fh）</label><br>
     <label class="fine"><input type="checkbox" id="hw-expgram" checked> 増設ビデオRAM MZ-1R27（GRAM 64KB→128KB、バンク28h-2Fh。640×400 16色に必要）</label><br>
     <label class="fine"><input type="checkbox" id="hw-mz1m10" checked> MZ-1M10（4096色パレットボード、ポートAEh）</label><br>
@@ -432,8 +439,6 @@
           aria-label="Master volume">
       </label>
       <div class="panel-toggles">
-        <button id="panel-detail-btn" class="panel-toggle" type="button" aria-pressed="false"
-          aria-controls="cmt-deck drive-stack" data-tooltip="前面メディア部の詳細表示を切り替える">DETAIL</button>
         <button id="neko-demo-btn" class="panel-toggle game-launch" type="button"
           aria-label="Launch NEKO CAN RUN demo"
           data-tooltip="2500モードへ切り替え、NEKO CAN RUNデモを起動する">
@@ -442,6 +447,15 @@
             <path d="M9 10v6m-3-3h6"/><circle cx="22" cy="12" r="1"/><circle cx="25" cy="15" r="1"/>
           </svg>
           <span class="game-launch-copy"><strong>NEKO</strong><small>GAME</small></span>
+        </button>
+        <button id="kitsune-btn" class="panel-toggle game-launch" type="button"
+          aria-label="Launch KITSUNE - Moonlit Pass"
+          data-tooltip="KITSUNE 全編をROMなしで起動。方向キーで移動、Spaceでジャンプ、Zで狐火">
+          <svg class="game-launch-icon" viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M4 2 12 7H20L28 2 26 13 29 15 16 23 3 15 6 13Z"/>
+            <path d="m9 12 4 2m10-2-4 2m-5 4h4M16 7v3"/>
+          </svg>
+          <span class="game-launch-copy"><strong>KITSUNE</strong><small>GAME</small></span>
         </button>
         <button id="cpm-btn" class="panel-toggle game-launch" type="button"
           aria-label="Boot CP/M Plus 3 from the bundled hard disk"
@@ -453,6 +467,8 @@
           </svg>
           <span class="game-launch-copy"><strong>CP/M</strong><small>OS</small></span>
         </button>
+        <button id="panel-detail-btn" class="panel-toggle" type="button" aria-pressed="false"
+          aria-controls="cmt-deck drive-stack" data-tooltip="前面メディア部の詳細表示を切り替える">DETAIL</button>
         <button id="tenkey-btn" class="panel-toggle" type="button" aria-pressed="false"
           data-tooltip="カーソルキーをテンキーとして送る">T.KEY</button>
         <button id="mouse-btn" class="panel-toggle" type="button" aria-pressed="false"

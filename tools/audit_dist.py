@@ -6,7 +6,7 @@ complaint:
   1. Only the expected file set (our code, wasm, the self-made game D88).
   2. No byte runs from the real MZ-2500 ROMs (when roms/mz2500 is present
      locally, scan every dist file for 32-byte windows sampled from each ROM).
-  3. The D88 is bit-identical to one built from this repository's sources.
+  3. The NEKO demo matches its build and KITSUNE matches the free release.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ import pathlib
 import subprocess
 import sys
 
+import kitsune_disk
+
 HERE = pathlib.Path(__file__).resolve().parent.parent
 DIST = HERE / "web" / "dist"
 REPO = HERE.parent
@@ -28,7 +30,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run_demo.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
+    "neko_can_run_demo.d88", "kitsune.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -50,6 +52,8 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
+    kitsune_disk.verify((DIST / "kitsune.d88").read_bytes())
+    print("KITSUNE provenance OK (BOOTH release SHA-256)")
     for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):
         subprocess.run(["node", str(HERE / "web" / test)], check=True)
 

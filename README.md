@@ -24,12 +24,25 @@ IPLPROブート実装で起動できます。可変レコードや独自IPLを�
 > 動作を保証するものではありません**。未実装の周辺機器や、実機と挙動が異なる
 > 箇所が残っています。動かないソフトがあってもご容赦ください。
 
+## 画面下のボタンから起動する
+
+電源が切れた状態でも、**KITSUNE** を押すと『KITSUNE — Moonlit Pass』全編が
+MZ-2500モードで起動します。ハートが点灯している間は読み込み中です。
+独自ローダーを内蔵IPLから起動し、文字もディスクから読み込むので、ROM登録は不要です。
+増設ビデオRAMとMZ-1M10はこの起動時だけ自動で有効になります。
+
+- Space または Z で開始・決定。左右で移動、上または Space でジャンプ、下で足場を降ります。
+- Z で狐火。長押しして星が出たら離すと貫通弾になります。分岐は上下で選びます。
+- 矢印キーはテンキーの 2・4・6・8 に対応します。ゲームパッドはトリガ1でジャンプ、トリガ2で狐火です。
+- [BOOTHでゲームディスクと図解マニュアルを無料配布しています](https://zabaglione.booth.pm/items/9366899)。
+
 動作検証タイトルとして、自作アクションゲーム **NEKO CAN RUN の無料デモ版
 （WORLD 1）** を同梱しています。デモ版・製品版（有償・全4ワールド）は
 [BOOTH（ザバイオーネ研究室）](https://zabaglione.booth.pm/items/8672891) にて配布中。
-同梱デモは画面下の **NEKO** ボタンで明示的に起動し、保存済みD88を上書きしません。
+デモ版は **NEKO** で起動します。どちらのゲームも保存済みのD88を上書きしません。
+通常の IPL で同梱ゲームは取り外され、ページを再読み込みして POWER ON すると保存済みのD88に戻ります。
 
-もうひとつの同梱イメージとして、**CP/M Plus 3（移植版v3.1.2）のハードディスク**
+このほか、**CP/M Plus 3（移植版v3.1.2）のハードディスク**
 （[cpm-mz2500](https://github.com/zabaglione/cpm-mz2500)、開発ツール・言語入り）を
 画面下の **CP/M** ボタンから起動できます。内蔵IPLがEH-SASI形式のパーティション表を
 直接読んでHDDブートするため、ROM登録は不要です。HDDへの書き込みはブラウザに
@@ -152,6 +165,13 @@ tools/test_special_d88_boot.sh PATH_TO_D88 PATH_TO_ROM_DIR  # private canary boo
 node tools/test_cmt_ipl.cjs PATH_TO_ROM_DIR  # generated MZT/WAV, real IPL acceptance
 python3 -m http.server 8425 --directory web/dist
 ```
+
+KITSUNEはBOOTH配布ZIP内のD88と同じSHA-256のものだけを同梱します。
+ゲームのソースがある環境でZIPがない場合は、Pillowとz80asmを使用して再ビルドします。
+エミュレータ単体の環境では、同梱済みのD88を照合して使います。
+ローカルサーバーの起動後に Playwright と Chromium がある環境で
+`node tools/test_kitsune.cjs http://127.0.0.1:8425/` を実行すると、電源オフからの起動、
+ゲーム操作、保存済みD88の保護を確認できます。
 
 `test_special_d88_boot.sh` は利用者所有の特殊D88と`ipl.rom`を引数に取る受入れ用
 カナリアです。ROMやD88はリポジトリおよび配布物へ追加しません。

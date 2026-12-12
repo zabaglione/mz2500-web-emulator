@@ -136,6 +136,7 @@ const masterVolumeEl = document.getElementById("master-volume");
 const driveBayEl = document.getElementById("drivebay");
 const panelDetailBtn = document.getElementById("panel-detail-btn");
 const nekoDemoBtn = document.getElementById("neko-demo-btn");
+const kitsuneBtn = document.getElementById("kitsune-btn");
 const cpmHddBtn = document.getElementById("cpm-btn");
 
 let panelDetailed = localStorage.getItem("mzw_panel_detail") === "1";
@@ -1447,13 +1448,18 @@ function clampVolumeIndex(current, count) {
 }
 
 const DRIVE_ORIGIN_USER = "user";
-const DRIVE_ORIGIN_NEKO_DEMO = "neko-demo";
+const DRIVE_ORIGIN_GAME = "bundled-game";
+const KITSUNE_DISK = "kitsune.d88";
 
 // drive state: null or { name, volumes, current, origin }
 const drives = [null, null];
 
-function isNekoDemoDisk(drive) {
-  return drives[drive]?.origin === DRIVE_ORIGIN_NEKO_DEMO;
+function isBundledGame(drive) {
+  return drives[drive]?.origin === DRIVE_ORIGIN_GAME;
+}
+
+function playingKitsune() {
+  return isBundledGame(0) && drives[0].name === KITSUNE_DISK;
 }
 
 // ---- persistence (IndexedDB): inserted disks survive reloads ------------
@@ -1690,7 +1696,10 @@ const HW_OPTIONS = [
 function applyHwOptionsToMachine() {
   if (!Module) return;
   for (const o of HW_OPTIONS) {
-    Module._emu_set_hw_option(o.kind, document.getElementById(o.id).checked ? 1 : 0);
+    // KITSUNE loads the title into banks 28h-2Fh and uses the RGB palette.
+    // Keep the overrides local to this boot, leaving stored preferences alone.
+    const needed = playingKitsune() && (o.id === "hw-expgram" || o.id === "hw-mz1m10");
+    Module._emu_set_hw_option(o.kind, needed || document.getElementById(o.id).checked ? 1 : 0);
   }
 }
 for (const o of HW_OPTIONS) {
@@ -1707,9 +1716,9 @@ const bootModeEl = document.getElementById("boot-mode");
 bootModeEl.value = localStorage.getItem("mzw_boot_mode") || "0";
 bootModeEl.addEventListener("change", () => {
   localStorage.setItem("mzw_boot_mode", bootModeEl.value);
-  if (Number(bootModeEl.value) !== 0 && isNekoDemoDisk(0)) {
+  if (Number(bootModeEl.value) !== 0 && isBundledGame(0)) {
     ejectDrive(0, { clearStored: false });
-    statusEl.textContent = "NEKO DEMO EJECTED - PRESS IPL";
+    statusEl.textContent = "GAME EJECTED - PRESS IPL";
     return;
   }
   if (Module) {
@@ -1864,7 +1873,7 @@ function persistDisk(drive) {
   const d = drives[drive];
   d.volumes[d.current].bytes = bytes;
   Module._emu_disk_clear_dirty(drive);
-  if (d.origin === DRIVE_ORIGIN_NEKO_DEMO) return;
+  if (d.origin === DRIVE_ORIGIN_GAME) return;
   return saveDriveToStore(drive, d.name, concatVolumes(d.volumes), d.current);
 }
 
@@ -2071,12 +2080,13 @@ async function iplBoot(options = {}) {
     Module._emu_disk_clear_dirty(drive);
   }
   const requestedBootMode = Number(bootModeEl.value);
-  // The bundled disk belongs only to the launch initiated by the NEKO
+  // The bundled disk belongs only to the launch initiated by a game
   // convenience button. Any later front-panel IPL starts from normal media
   // state, including another IPL in MZ-2500 mode.
-  if (isNekoDemoDisk(0) && !options.allowNekoDemo) {
+  if (isBundledGame(0) && !options.allowBundledGame) {
     ejectDrive(0, { clearStored: false });
   }
+  applyHwOptionsToMachine();
   Module._emu_set_boot_mode(requestedBootMode);
   const hasIpl = Module._emu_has_ipl() !== 0;
   const hasKanji = Module._emu_has_kanji() !== 0;
@@ -2292,7 +2302,7 @@ async function powerOn() {
 }
 
 let powerOnPromise = null;
-let nekoDemoPromise = null;
+let gameLaunchPromise = null;
 
 function ensurePowerOn() {
   if (powerOnPromise) return powerOnPromise;
@@ -2307,49 +2317,46 @@ function ensurePowerOn() {
   return powerOnPromise;
 }
 
-function loadNekoDemo() {
-  if (nekoDemoPromise) return nekoDemoPromise;
-  nekoDemoBtn.disabled = true;
-  nekoDemoBtn.setAttribute("aria-busy", "true");
-
-  // This is an explicit MZ-2500 demo action, so make the mode switch visible
-  // and persistent. The one-shot dummy-IPL option keeps the demo independent
-  // of an optional real IPL setting without changing that advanced setting.
+function launchGame(button, title, disk) {
+  if (gameLaunchPromise) return gameLaunchPromise;
+  nekoDemoBtn.disabled = kitsuneBtn.disabled = cpmHddBtn.disabled = true;
+  button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
   localStorage.setItem("mzw_boot_mode", "0");
+  if (button === nekoDemoBtn) {
+    tenkeyEmulation = true;
+    localStorage.setItem("mzw_tenkey_emu", "1");
+  }
 
-  // NEKO reads the numeric pad for movement; let the host arrows emulate it.
-  tenkeyEmulation = true;
-  localStorage.setItem("mzw_tenkey_emu", "1");
-
-  nekoDemoPromise = (async () => {
+  gameLaunchPromise = (async () => {
     await ensurePowerOn();
     if (!Module) return;
-    Module._emu_set_boot_mode(0);
-    statusEl.textContent = "LOADING NEKO CAN RUN DEMO...";
+    statusEl.textContent = `LOADING ${title}...`;
     const v = encodeURIComponent(window.BUILD_ID || "dev");
-    const resp = await fetch("neko_can_run_demo.d88?v=" + v);
-    if (!resp.ok) throw new Error(`Demo disk fetch failed: ${resp.status}`);
-    await bootFromFile(
-      "neko_can_run_demo.d88",
-      new Uint8Array(await resp.arrayBuffer()),
-      {
-        noSave: true,
-        forceDummyIpl: true,
-        allowNekoDemo: true,
-        origin: DRIVE_ORIGIN_NEKO_DEMO,
-      });
+    const resp = await fetch(disk + "?v=" + v);
+    if (!resp.ok) throw new Error(`Game disk fetch failed: ${resp.status}`);
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    if (Number(bootModeEl.value) !== 0) {
+      statusEl.textContent = "GAME LAUNCH CANCELLED - MODE CHANGED";
+      return;
+    }
+    await bootFromFile(disk, bytes, {
+      noSave: true,
+      forceDummyIpl: true,
+      allowBundledGame: true,
+      origin: DRIVE_ORIGIN_GAME,
+    });
   })()
     .catch((error) => {
-      console.error("NEKO demo load failed", error);
-      statusEl.textContent = "NEKO DEMO LOAD FAILED";
+      console.error(title + " load failed", error);
+      statusEl.textContent = title + " LOAD FAILED";
     })
     .finally(() => {
-      nekoDemoBtn.disabled = false;
-      nekoDemoBtn.removeAttribute("aria-busy");
-      nekoDemoPromise = null;
+      nekoDemoBtn.disabled = kitsuneBtn.disabled = cpmHddBtn.disabled = false;
+      button.removeAttribute("aria-busy");
+      gameLaunchPromise = null;
     });
-  return nekoDemoPromise;
+  return gameLaunchPromise;
 }
 
 // ---- bundled CP/M Plus hard disk -----------------------------------------
@@ -2382,7 +2389,7 @@ async function fetchCpmSystemManifest() {
 
 function launchCpmHdd() {
   if (cpmHddPromise) return cpmHddPromise;
-  cpmHddBtn.disabled = true;
+  nekoDemoBtn.disabled = kitsuneBtn.disabled = cpmHddBtn.disabled = true;
   cpmHddBtn.setAttribute("aria-busy", "true");
 
   // Explicit MZ-2500 action: make the mode switch visible and persistent,
@@ -2471,7 +2478,7 @@ function launchCpmHdd() {
       statusEl.textContent = "CP/M LAUNCH FAILED";
     })
     .finally(() => {
-      cpmHddBtn.disabled = false;
+      nekoDemoBtn.disabled = kitsuneBtn.disabled = cpmHddBtn.disabled = false;
       cpmHddBtn.removeAttribute("aria-busy");
       cpmHddPromise = null;
     });
@@ -2701,6 +2708,13 @@ function handleKey(e, down) {
     return;
   }
   if (!Module || !running) return;
+  // The game accepts 2/4/6/8 only. Send simultaneous arrows separately
+  // even when the normal tenkey mapping would collapse them to 1/3/7/9.
+  if (playingKitsune() && TENKEY_ARROWS.has(e.code)) {
+    setKey("phys", TENKEY_ARROWS.get(e.code), down);
+    e.preventDefault();
+    return;
+  }
   const dir = CURSOR_DIR[e.code];
   if (dir && keyOpt["key-tenkey"]) {
     cursorHeld[dir] = down;
@@ -2782,7 +2796,7 @@ function ejectDrive(drive, options = {}) {
   drives[drive] = null;
   if (Module) Module._emu_disk_eject(drive);
   const clearStored = options.clearStored !== false &&
-    (!disk || disk.origin !== DRIVE_ORIGIN_NEKO_DEMO);
+    (!disk || disk.origin !== DRIVE_ORIGIN_GAME);
   if (clearStored) clearDriveStore(drive);
   refreshDriveUI(drive);
   document.getElementById(`wp${drive}`).setAttribute("aria-pressed", "false");
@@ -2871,7 +2885,10 @@ wrap.addEventListener("drop", async (e) => {
 document.getElementById("power").addEventListener("click", () => {
   ensurePowerOn().catch(() => {});
 });
-nekoDemoBtn.addEventListener("click", loadNekoDemo);
+nekoDemoBtn.addEventListener("click", () =>
+  launchGame(nekoDemoBtn, "NEKO CAN RUN DEMO", "neko_can_run_demo.d88"));
+kitsuneBtn.addEventListener("click", () =>
+  launchGame(kitsuneBtn, "KITSUNE", KITSUNE_DISK));
 cpmHddBtn.addEventListener("click", launchCpmHdd);
 
 // ---- debug panel ----------------------------------------------------------
