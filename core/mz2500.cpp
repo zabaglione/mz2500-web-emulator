@@ -8,6 +8,10 @@
 
 namespace mz {
 
+// On wasm32, unsigned long wraps before the 12-minute mark at 6 MHz.
+static_assert(sizeof(z80::cyc) >= sizeof(uint64_t),
+              "Use uint64_t for cyc in vendor/z80/z80.h to match the frame clock");
+
 namespace {
 
 bool is_vblank_timed_gde_register(uint8_t reg) {
@@ -33,7 +37,7 @@ void Mz2500::reset_cpu_state() {
     // The CPU clock keeps running and every external latch remains
     // untouched; only the Z80 reset state is established before execution
     // resumes at the currently mapped 0000h.
-    const unsigned long machine_cycles = cpu_.cyc;
+    const uint64_t machine_cycles = cpu_.cyc;
     z80_init(&cpu_);
     cpu_.read_byte = cb_read;
     cpu_.write_byte = cb_write;
