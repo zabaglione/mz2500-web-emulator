@@ -7,9 +7,9 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT.parent / "games/kitsune"
-RELEASE = GAME / "release/KITSUNE_MZ2500.zip"
-DISK = ROOT / "web/dist/kitsune.d88"
-SHA256 = "519ddc370fc6e67c76f98d153dab480312ecfc46eb486866e5d837ca2a5763d3"
+RELEASE = GAME / "release/KITSUNE_MZ2500_V1.0.1.zip"
+DISK = ROOT / "web/dist/KITSUNE.d88"
+SHA256 = "2a3a870a205884752ee6bb1ea7b955878d10b4e7fb3c8ab0f7ba589b68bce3e1"
 
 
 def verify(data: bytes) -> None:

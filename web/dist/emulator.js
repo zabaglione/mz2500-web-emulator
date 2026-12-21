@@ -1449,7 +1449,7 @@ function clampVolumeIndex(current, count) {
 
 const DRIVE_ORIGIN_USER = "user";
 const DRIVE_ORIGIN_GAME = "bundled-game";
-const KITSUNE_DISK = "kitsune.d88";
+const KITSUNE_DISK = "KITSUNE.d88";
 
 // drive state: null or { name, volumes, current, origin }
 const drives = [null, null];

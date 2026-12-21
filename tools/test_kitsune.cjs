@@ -40,40 +40,41 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     await page.click('#kitsune-btn');
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'RUNNING' && playingKitsune());
     assert.equal(loads.length,1);
+    assert.equal(new URL(loads[0]).pathname.split('/').pop(), 'KITSUNE.d88');
     assert.deepEqual(await page.evaluate(() => [Module._emu_has_ipl(),Module._emu_has_kanji(),
       Module._emu_boot_mode(),Module._emu_disk_boot_profile(0),realIplEl.checked]),[0,0,0,1,true]);
     // Release symbols from kitsune.list: idle_time, mode, stage, camera, held, charge.
     await page.waitForFunction(() => {
-      const idle=Module._emu_read_mem(0x7c75)+256*Module._emu_read_mem(0x7c76);
-      return idle>300 && idle<545 && Module._emu_read_mem(0x66d6)===0;
+      const idle=Module._emu_read_mem(0x7c7a)+256*Module._emu_read_mem(0x7c7b);
+      return idle>300 && idle<545 && Module._emu_read_mem(0x66db)===0;
     },null,{timeout:65000});
     await shot(page,'#screen','title');
     console.log('Cold boot: title, no ROMs');
     await page.keyboard.down('Space');
-    await page.waitForFunction(() => Module._emu_read_mem(0x66d6)===11);
+    await page.waitForFunction(() => Module._emu_read_mem(0x66db)===11);
     await page.keyboard.up('Space');
     await shot(page,'#screen','map');
-    await page.waitForFunction(() => Module._emu_read_mem(0x66d6)===1 && Module._emu_read_mem(0x4a9b)===1,null,{timeout:45000});
+    await page.waitForFunction(() => Module._emu_read_mem(0x66db)===1 && Module._emu_read_mem(0x4aa0)===1,null,{timeout:45000});
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('ArrowUp');
     await page.keyboard.down('KeyZ');
-    await page.waitForFunction(() => Module._emu_read_mem(0x66d7)===73 && Module._emu_read_mem(0x66e6)>0 && Module._emu_read_mem(0x6712)>0);
+    await page.waitForFunction(() => Module._emu_read_mem(0x66dc)===73 && Module._emu_read_mem(0x66eb)>0 && Module._emu_read_mem(0x6717)>0);
     await page.keyboard.up('ArrowUp');
-    await page.waitForFunction(() => Module._emu_read_mem(0x6712)>=42);
+    await page.waitForFunction(() => Module._emu_read_mem(0x6717)>=42);
     await shot(page,'#screen','play');
     await page.keyboard.up('KeyZ');
     await page.keyboard.up('ArrowRight');
-    await page.waitForFunction(() => Module._emu_read_mem(0x6712)===0);
+    await page.waitForFunction(() => Module._emu_read_mem(0x6717)===0);
     await page.keyboard.down('Numpad4');
-    await page.waitForFunction(() => Module._emu_read_mem(0x66d7)===32);
+    await page.waitForFunction(() => Module._emu_read_mem(0x66dc)===32);
     await page.keyboard.up('Numpad4');
     assert.deepEqual(await page.evaluate(() => ['mzw_hw_expgram','mzw_hw_mz1m10','mzw_hw_expram'].map(k=>localStorage.getItem(k))),['0','0','0']);
     await shot(page,'#center-pane','game');
     console.log('Map and stage 1: Space, simultaneous arrows, Z charge/release, keypad');
     // A user's disk may even have the same filename. Origin, not name, controls persistence.
-    await page.setInputFiles('#file0',{name:'kitsune.d88',mimeType:'application/octet-stream',
+    await page.setInputFiles('#file0',{name:'KITSUNE.d88',mimeType:'application/octet-stream',
       buffer:fs.readFileSync(path.join(__dirname,'../web/dist/neko_can_run_demo.d88'))});
-    await page.waitForFunction(async () => (await loadDriveFromStore(0))?.name==='kitsune.d88');
+    await page.waitForFunction(async () => (await loadDriveFromStore(0))?.name==='KITSUNE.d88');
     const stored = () => page.evaluate(async () => CpmSystem.sha256Hex((await loadDriveFromStore(0)).buffer));
     const original = await stored();
     for(const id of ['neko-demo-btn','kitsune-btn']) {

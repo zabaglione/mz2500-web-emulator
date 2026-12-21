@@ -195,9 +195,9 @@ void Mz2500::render(uint8_t* rgba) const {
         }
 
         // Resolve the palette from the values that existed on this raster.
-        const bool rgb444 = mz1m10_present_ && state.palette_written &&
-                            state.opn_port_a_output &&
-                            (state.opn_port_a & 0x04) == 0;
+        const bool board_selected = mz1m10_present_ && state.opn_port_a_output &&
+                                    (state.opn_port_a & 0x04) == 0;
+        const bool rgb444 = board_selected && state.palette_written;
         uint8_t pal_r[16], pal_g[16], pal_b[16];
         for (int i = 0; i < 16; i++) {
             if (rgb444 && i != 0) {
@@ -462,7 +462,10 @@ void Mz2500::render(uint8_t* rgba) const {
                         // CRTC regs 80h-8Fh are the graphic palette: bit4 =
                         // this colour draws in front of the text layer.
                         const bool wins = !text_on || (crtc[0x80 + c] & 0x10);
-                        if (cg256) {
+                        // PLTEN selects the physical output independently of the
+                        // GDE mode. The MZ-1M10 sees the first page's IGRB code,
+                        // not the extra bits blended by the internal RGB DAC.
+                        if (cg256 && !board_selected) {
                             // The second page rides at display address xor
                             // 2000h and takes no palette; together the two
                             // pages give each gun 3 bits.
