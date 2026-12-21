@@ -173,6 +173,8 @@ public:
     int boot_mode() const { return boot_mode_; }
     int memory_compat_mode() const;
     int display_compat_mode() const;
+    // Conflicting colour controls, packed as CRTC 00h : G-CRTC 0Eh.
+    int colour_mode_conflict() const;
     int effective_display_mode() const;
     int frame_cycles() const;
     int frame_lines() const;

@@ -442,6 +442,10 @@ EMSCRIPTEN_KEEPALIVE int emu_display_compat_mode() {
     return g_machine ? g_machine->display_compat_mode() : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE int emu_colour_mode_conflict() {
+    return g_machine ? g_machine->colour_mode_conflict() : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE int emu_frame_cycles() {
     return g_machine ? g_machine->frame_cycles() : 0;
 }

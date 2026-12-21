@@ -109,6 +109,15 @@ int Mz2500::display_compat_mode() const {
     return decode_display_compat_mode(crtc_regs_[0x0F]);
 }
 
+int Mz2500::colour_mode_conflict() const {
+    const uint8_t g = gde_regs_[0x0e];
+    if (display_compat_mode() || !gde_cg_on(g) || !(g & 0x10)) return 0;
+    const uint8_t t = crtc_regs_[0];
+    const bool g16 = (t & 1) != 0;
+    const bool cg256 = (g & 8) != 0;
+    return g16 == cg256 ? (int(t) << 8) | g : 0;
+}
+
 int Mz2500::effective_display_mode() const {
     return display_compat_mode();
 }

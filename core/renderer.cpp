@@ -388,7 +388,13 @@ void Mz2500::render(uint8_t* rgba) const {
                 text_on = on0 || on1;
                 if (!on0) c0 = 0;
                 if (!on1) c1 = 0;
-                if (text64) {
+                // In 256-colour graphics mode, 8-colour text drives only
+                // the MSB of each channel. The lower text plane is zero.
+                if (cg256 && !text64 && text_on) {
+                    const int c = on0 ? c0 : c1;
+                    rgb = (((c >> 1) & 1) << 8) | (((c >> 2) & 1) << 5) |
+                          ((c & 1) << 2);
+                } else if (text64) {
                     // 64 colours: page 1 drives bit2 of each gun, page 2
                     // bit1, and bit0 is wired low - which is why the mode
                     // cannot reach full brightness.
@@ -483,7 +489,7 @@ void Mz2500::render(uint8_t* rgba) const {
                             // shows the background colour, not plain black.
                             const int mapped =
                                 (crtc[0x80 + c] & 0x0F) ? c : bg_colour;
-                            if (wins) { color = mapped; from_graphics = true; }
+                            if (wins) { rgb = -1; color = mapped; from_graphics = true; }
                         }
                     }
                 }

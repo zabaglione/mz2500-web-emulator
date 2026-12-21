@@ -2544,6 +2544,12 @@ function tick(now) {
   if (now - fpsWindowStart > 1000) {
     const bufMs = (lastReportedQueued / rate * 1000) | 0;
     fpsEl.textContent = `${(framesShown * 1000 / (now - fpsWindowStart)).toFixed(1)} fps`;
+    // Keep a mode warning outside the emulated image and clear it on recovery.
+    const conflict = Module._emu_colour_mode_conflict();
+    if (conflict) {
+      const hex = n => n.toString(16).toUpperCase().padStart(2, "0");
+      fpsEl.textContent += ` | G16/256C mismatch: CRTC 00h=${hex(conflict >> 8)}h, G-CRTC 0Eh=${hex(conflict & 255)}h`;
+    }
     audioStatEl.textContent =
       `audio ${bufMs}ms buf, ${underruns} underruns` + (dropped ? `, ${dropped} dropped` : "");
     workletNode.port.postMessage({ query: 1 });
