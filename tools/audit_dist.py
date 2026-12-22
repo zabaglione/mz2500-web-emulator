@@ -52,9 +52,9 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
-    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "33b223b3c283db9fc8f74ffb6a924c4aabb9d0c81178e20b16a17f7bfb607ead":
+    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "54be33a72c2ac3690d347641c6997366cd05842777166f24c50c6ff65ff61469":
         sys.exit("Unexpected TIDE SHIFT disk")
-    print("TIDE SHIFT V1.0.1 SHA-256 OK")
+    print("TIDE SHIFT V1.0.2 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
     print("KITSUNE provenance OK (BOOTH release SHA-256)")
     for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):
