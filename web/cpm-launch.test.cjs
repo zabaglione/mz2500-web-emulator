@@ -17,7 +17,7 @@ async function scenario(kind, consent=true) {
   const dialogs=[];
   const ctx={CpmSystem, console:{error(){}}, cpmHddPromise:null,
     sasiMedia:kind==='fresh'||kind==='bad' ? null : {name:kind==='foreign'?'other.hdd':'cpm.hdd',bytes:saved},
-    CPM_HDD_NAME:'cpm.hdd', nekoDemoBtn:{}, kitsuneBtn:{}, cpmHddBtn:{setAttribute(){},removeAttribute(){}},
+    CPM_HDD_NAME:'cpm.hdd', nekoDemoBtn:{}, kitsuneBtn:{}, tideBtn:{}, cpmHddBtn:{setAttribute(){},removeAttribute(){}},
     bootModeEl:{},localStorage:{setItem(){}},statusEl:{},sasiTargetEl:{},
     ensurePowerOn:async()=>{},Module:{_emu_set_boot_mode(){}},
     document:{getElementById:()=>({checked:true})},
@@ -27,7 +27,7 @@ async function scenario(kind, consent=true) {
     mountSasiMedia:()=>{mounted=ctx.sasiMedia.bytes;return true;},
     drives:[],iplBoot:async()=>{boots++;}};
   vm.createContext(ctx);vm.runInContext(launch,ctx);await ctx.launchCpmHdd();
-  for(const button of [ctx.nekoDemoBtn,ctx.kitsuneBtn,ctx.cpmHddBtn]) assert.equal(button.disabled,false);
+  for(const button of [ctx.nekoDemoBtn,ctx.kitsuneBtn,ctx.tideBtn,ctx.cpmHddBtn]) assert.equal(button.disabled,false);
   if(kind==='bad'){assert.equal(boots,0);assert.equal(ctx.statusEl.textContent,'CP/M LAUNCH FAILED');}
   else if((kind==='old'||kind==='foreign')&&!consent){assert.equal(boots,0);assert.deepEqual(ctx.sasiMedia.bytes,saved);}
   else{assert.equal(boots,1);assert.deepEqual(mounted,kind==='same'?saved:bundled);}

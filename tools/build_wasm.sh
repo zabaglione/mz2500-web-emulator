@@ -33,6 +33,10 @@ rm -f web/dist/neko_can_run.d88
 cp build/neko_can_run_demo.d88 web/dist/
 # The full KITSUNE game is free. Distribute only the pinned release disk.
 python3 tools/kitsune_disk.py
+# Standalone checkouts already include the pinned disk.
+if [ -f ../games/tide_shift/build/TIDE_SHIFT.d88 ]; then
+  cp ../games/tide_shift/build/TIDE_SHIFT.d88 web/dist/TIDE_SHIFT.d88
+fi
 # Bundled CP/M Plus disk: use the standalone CP/M project only.
 # Never fall back to the obsolete monorepo CP/M 2.2 build.
 CPM_HDD_SOURCE="${CPM_HDD_SOURCE:-}"

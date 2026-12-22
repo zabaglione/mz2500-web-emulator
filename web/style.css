@@ -897,7 +897,7 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
   gap: 4px;
 }
 
-:is(#neko-demo-btn, #kitsune-btn).game-launch {
+:is(#neko-demo-btn, #kitsune-btn, #tide-btn).game-launch {
   min-height: 31px;
   padding: 3px 5px;
   color: #19160f;
@@ -907,18 +907,18 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
   font-family: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
 }
 
-:is(#neko-demo-btn, #kitsune-btn).game-launch:hover {
+:is(#neko-demo-btn, #kitsune-btn, #tide-btn).game-launch:hover {
   color: #080705;
   background: linear-gradient(180deg, #f1d98f 0%, #cea752 58%, #aa7d34 100%);
   border-color: #fff0bc #806126 #74511b #f2d57e;
 }
 
-:is(#neko-demo-btn, #kitsune-btn).game-launch:active {
+:is(#neko-demo-btn, #kitsune-btn, #tide-btn).game-launch:active {
   transform: translateY(1px);
   box-shadow: inset 0 2px 3px rgba(73, 48, 10, 0.34);
 }
 
-:is(#neko-demo-btn, #kitsune-btn).game-launch:disabled {
+:is(#neko-demo-btn, #kitsune-btn, #tide-btn).game-launch:disabled {
   color: #554727;
   background: #8f7848;
   border-color: #76653f;

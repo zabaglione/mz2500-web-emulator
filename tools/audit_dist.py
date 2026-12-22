@@ -30,7 +30,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run_demo.d88", "KITSUNE.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
+    "neko_can_run_demo.d88", "KITSUNE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -52,6 +52,9 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
+    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "38bfe0b8756694eba84d9a6544a694fea7a763eec3332d95b4f8235eec01875d":
+        sys.exit("Unexpected TIDE SHIFT disk")
+    print("TIDE SHIFT V1.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
     print("KITSUNE provenance OK (BOOTH release SHA-256)")
     for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):
