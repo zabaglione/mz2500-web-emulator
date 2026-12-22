@@ -21,6 +21,11 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     assert.equal(loads.length,0);
     for (const width of [320,390,1440]) {
       await page.setViewportSize({width,height:1050});
+      if (width <= 720) {
+        await shot(page,'#mobile-controls','panel-'+width);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        continue;
+      }
       await shot(page,'.pocket-panel','panel-'+width);
       // Exclude the absolutely positioned tooltip from the label bounds.
       assert.deepEqual(await page.locator('.panel-toggle').evaluateAll(els => els.filter(el => {

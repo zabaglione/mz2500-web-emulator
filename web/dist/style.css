@@ -1359,3 +1359,161 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
   .round-control { width: 43px; height: 43px; }
   #statusbar { gap: 5px 10px; }
 }
+
+.mobile { display: none; }
+@media (max-width: 720px) and (orientation: portrait) {
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  body { position: fixed; inset: 0; }
+  main {
+    padding: 0 0 env(safe-area-inset-bottom);
+    height: 100%; height: 100dvh; overflow: hidden;
+  }
+  #layout { display: block; height: 100%; }
+  h1, #left-pane, #right-pane, #drivebay, #vkbd, #io-bay, #about-panel,
+  #statusbar > :not(#status), #overlay .hint { display: none; }
+  #center-pane {
+    display: flex; flex-direction: column; height: 100%;
+    background: linear-gradient(#24282a, #15181a);
+  }
+  #screen-wrap { border: 0; border-radius: 0; box-shadow: none; }
+  #screen { width: 100%; height: min(62.5vw, 46dvh); object-fit: contain; image-rendering: auto; }
+  #mobile-strip {
+    display: flex; align-items: center; gap: 5vw; padding: 0 4vw;
+    height: clamp(27px, 4.6dvh, 40px); background: var(--cabinet);
+    color: #333638; font: bold 12px monospace; border-bottom: 2px solid #908f88;
+  }
+  #mobile-strip span { display: flex; align-items: center; gap: 6px; }
+  #mobile-strip strong { margin-left: auto; letter-spacing: 1px; font: italic 900 16px Arial; }
+  #mobile-strip .lamp { width: 11px; height: 6px; border: 0; }
+  #mobile-strip .lamp.on { background: #42ff81; box-shadow: 0 0 6px #009842; }
+  #statusbar { min-height: 0; padding: 4px 10px; font-size: 10px; line-height: 12px; }
+  #mobile-controls {
+    display: grid; order: 1; flex: 1; min-height: 0;
+    grid-template-rows: repeat(2, clamp(32px, 5.6dvh, 48px)) minmax(0, 1fr);
+    gap: clamp(4px, 1dvh, 10px); padding: 0 2vw max(6px, 1.4dvh);
+  }
+  #mobile-controls [hidden] { display: none; }
+  .launch-row, .mode-row, #mobile-keys > div, #mobile-disk > div {
+    display: flex; gap: 1vw; min-height: 0;
+  }
+  #mobile-controls button {
+    flex: 1; min-width: 0; padding: 0; color: #eeeae1; font: 700 clamp(10px, 3vw, 14px) Arial;
+    background: linear-gradient(#43494c, #313639); border: 1px solid #575e61;
+    border-radius: 6px; box-shadow: 0 2px 0 #080a0b; touch-action: none;
+  }
+  #mobile-controls .launch-row button { background: #d6d2c6; color: #25272a; }
+  #mobile-controls .launch-row button:nth-child(2) { flex: 1.35; }
+  #mobile-controls button[aria-pressed=true], #mobile-controls button.pressed,
+  #mobile-controls button:active { background: #e8b859; color: #191c1e; box-shadow: inset 0 2px 4px #0004; }
+  #mobile-pad {
+    display: flex; align-items: center; justify-content: space-between;
+    container-type: size; padding: 0 1vw;
+  }
+  #cross {
+    display: grid; grid-template: repeat(3,1fr) / repeat(3,1fr);
+    width: min(45vw, 96cqh); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, #343a3c 24%, #101315 25%, #0d1011 70%, transparent 71%);
+  }
+  #mobile-controls #cross button { font-size: min(5vw, 20px); color: #f0ede4; }
+  [data-dir=Up] { grid-area: 1/2; }
+  [data-dir=Left] { grid-area: 2/1; }
+  [data-dir=Right] { grid-area: 2/3; }
+  [data-dir=Down] { grid-area: 3/2; }
+  .actions { display: flex; align-items: center; gap: 2vw; width: min(45vw, 110cqh); }
+  #mobile-controls .actions button {
+    aspect-ratio: 1; border-radius: 50%; border: 2px solid #ffffff24;
+    box-shadow: 0 4px 0 #080a0b, 0 0 0 4px #111416;
+    font-size: clamp(12px, 3.6vw, 19px);
+  }
+  .actions small { display: block; font-size: 9px; margin-top: 3px; }
+  #mobile-controls [data-code=Space] { background: #ae4039; transform: translateY(-20%); }
+  #mobile-controls [data-code=KeyZ] { transform: translateY(20%); }
+  #mobile-controls .actions button.pressed { background: #e8b859; box-shadow: inset 0 2px 4px #0006; }
+  #mobile-keys, #mobile-disk {
+    display: grid; grid-auto-rows: minmax(0, 1fr); gap: min(1dvh, 7px);
+    max-height: 380px; align-self: end; height: 100%;
+  }
+  /* Keep the display and lamp strip fixed. Give the game launch row's
+     height to the keyboard, keeping the disk selector in the mode bar. */
+  #mobile-controls.typing {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: clamp(30px, 5dvh, 44px) minmax(0, 1fr);
+    gap: 1vw;
+  }
+  .typing .launch-row, .typing .mode-row { display: contents; }
+  .typing .launch-row [data-launch] { display: none; }
+  #statusbar #mobile-mods { display: block; margin-left: auto; color: #e8b859; font-size: 9px; }
+  #mobile-keys {
+    grid-column: 1 / -1; max-height: 520px;
+    gap: clamp(3px, .65dvh, 6px);
+    grid-template-rows: .9fr .86fr repeat(7, minmax(0, 1fr));
+  }
+  #mobile-keys > div { gap: .75vw; }
+  #mobile-controls #mobile-keys button { font-size: clamp(13px, 4.2vw, 21px); }
+  #mobile-controls #mobile-keys .word, #mobile-controls #mobile-keys #tenkey-toggle {
+    font-size: clamp(9px, 2.75vw, 14px);
+  }
+  #mobile-keys .editing .word:nth-child(6),
+  #mobile-keys .editing .word:nth-child(5) { flex: 1.5; }
+  #mobile-keys .characters .word { flex: 1.4; }
+  #mobile-keys > .home-rows:not([hidden]) {
+    display: grid; grid-row: span 2;
+    grid-template-columns: 1.22fr repeat(7, minmax(0, 1fr)) 1.22fr 1.55fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    row-gap: clamp(3px, .65dvh, 6px);
+  }
+  #mobile-keys .home-rows .return-key { grid-column: 10; grid-row: 1 / 3; }
+  #mobile-controls #mobile-keys .return-key { font-size: clamp(13px, 3.9vw, 20px); }
+  #mobile-controls #mobile-keys .return-key:not(.pressed) { background: #50695e; }
+  #mobile-keys > .aux:not([hidden]) {
+    display: grid; grid-template-columns: repeat(6, minmax(0,1fr));
+  }
+  #mobile-keys .aux .return-key { grid-column: span 2; }
+  #mobile-keys .aux .numeric:nth-last-child(4) { margin-left: 1vw; }
+  @media (max-height: 560px) {
+    #mobile-keys { gap: 2px; }
+    #mobile-controls #mobile-keys button { font-size: 12px; }
+  }
+  #mobile-keys .functions button:nth-child(5) { margin-right: 1vw; }
+  #mobile-keys > .symbols, #mobile-keys > .bottom {
+    display: grid; grid-template-columns: repeat(20, minmax(0,1fr));
+  }
+  #mobile-keys .symbols > *, #mobile-keys .bottom button { grid-column: span 2; }
+  #mobile-keys .symbols button:nth-child(-n+4) { grid-column: span 3; }
+  #mobile-keys .bottom button:first-child, #mobile-keys #tenkey-toggle { grid-column: span 3; }
+  #mobile-keys .bottom button:nth-child(2) { grid-column: span 8; }
+
+  #mobile-controls #mobile-keys #mobile-algo {
+    display: flex; align-items: center; justify-content: center;
+    --algo-deck: #d6d2c6; color: #25292a;
+  }
+  #mobile-controls #mobile-keys #mobile-algo:not(.pressed) { background: var(--algo-deck); }
+  #mobile-algo svg { width: 80%; height: 90%; max-height: 28px; }
+  #mobile-controls #mobile-keys :is(.editing, .functions) button:not(.pressed),
+  #mobile-controls #mobile-keys .aux .numeric:not(.pressed),
+  #mobile-controls #mobile-keys .cursor:not(.pressed) { background: #485562; }
+  #mobile-controls #mobile-keys .editing button:nth-child(3):not(.pressed) { background: #88443c; }
+  #mobile-controls #tenkey-toggle {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(0px, 1dvh - 5px, 3px);
+    background: linear-gradient(#88dfd9, #57bdbb); border-color: #a7ece6; color: #0a3035;
+  }
+  #mobile-controls #tenkey-toggle:active { background: #43aaa9; }
+  #tenkey-toggle svg { width: auto; height: clamp(7px, 3dvh - 7px, 18px); min-height: 0; }
+  #tenkey-toggle span { line-height: 1; }
+  #tenkey-toggle[aria-expanded=false] .keyboard-icon,
+  #tenkey-toggle[aria-expanded=true] .keypad-icon { display: none; }
+  #mobile-controls #mobile-keys .bottom button:nth-child(2):not(.pressed) {
+    background: #d6d2c6; color: #242729;
+  }
+  #mobile-disk span { flex: 1.7; align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px monospace; }
+}
+
+/* Graphic symbols share the key's foreground, including the pressed state. */
+.graph-glyph { display: block; width: 72%; height: 68%; max-height: 24px; margin: auto; pointer-events: none; }
+#mobile-controls #mobile-keys .no-character, .vk.no-character { color: #ffffff55; }
+#mobile-controls #mobile-keys .no-character.pressed, .vk.no-character.down { color: #0008; }

@@ -43,6 +43,7 @@ public:
     void write_data(uint8_t value);
     uint8_t read_status();
     void write_selection(uint8_t value);
+    uint32_t command_count() const { return command_count_; }
     Phase phase() const { return phase_; }
 
     // Optional BIOS ROM window at A8h/A9h. The address is assembled from
@@ -64,6 +65,7 @@ private:
 
     void finish_handshake();
     void begin_handshake(Phase next);
+    uint32_t command_count_ = 0; // Includes commands completed between display frames.
     Phase execute_command();
     void commit_data_out();
     Phase command_error(uint8_t sense, uint32_t lba = 0);

@@ -45,7 +45,9 @@
     <details class="help-topic">
       <summary>使い方</summary>
       <p>画面下の KEYBOARD で<strong>画面上のキーボード</strong>を開閉できます。
-        SHIFT・CTRL・GRAPH・カナ・LOCK は押すと固定され、もう一度押すと戻ります。
+        SHIFT・CTRL は押すと固定され、もう一度押すと戻ります。
+        GRAPH・カナ・LOCK は押すたびに入力モードを切り替えます。
+        BASIC-M25で図形文字を入力する場合は先に <code>KMODE 0</code> を実行してください。
         そのほかのキーは押している間だけ入力され、実キーボードとも同時に使えます。</p>
       <p>画面へ D88 をドロップすると FD1 に入れて起動します。
         FDDベイへのドロップや交換アイコンでは、リセットせずディスクを交換できます。
@@ -262,6 +264,45 @@
       <p class="hint">保存済みのメディアと設定を復元して電源を入れます（音が出ます）</p>
     </div>
   </div>
+  <div id="mobile-strip" class="mobile">
+    <span><i class="lamp"></i>FD1</span>
+    <span><i class="lamp"></i>FD2</span>
+    <span><i class="lamp"></i>HD1</span>
+    <strong>MZ-2500</strong>
+  </div>
+  <section id="mobile-controls" class="mobile" aria-label="Touch controls">
+    <div class="launch-row">
+      <button data-launch="kitsune-btn">KITSUNE</button>
+      <button data-launch="neko-demo-btn">NEKO CAN RUN</button>
+      <button data-mode="disk">BASIC / FD</button>
+    </div>
+    <div class="mode-row">
+      <button data-mode="pad">PAD</button>
+      <button data-mode="keys">KEYBOARD</button>
+      <button id="mobile-mute" aria-pressed="false">MUTE</button>
+    </div>
+    <div id="mobile-pad">
+      <div id="cross" aria-label="Direction pad">
+        <button data-dir="Up" aria-label="Up">▲</button>
+        <button data-dir="Left" aria-label="Left">◀</button>
+        <button data-dir="Right" aria-label="Right">▶</button>
+        <button data-dir="Down" aria-label="Down">▼</button>
+      </div>
+      <div class="actions">
+        <button data-code="KeyZ">Z<small>FIRE</small></button>
+        <button data-code="Space">SPACE<small>JUMP</small></button>
+      </div>
+    </div>
+    <div id="mobile-keys" hidden></div>
+    <div id="mobile-disk" hidden>
+      <div><button data-rom="ipl">IPL.ROM</button><span></span></div>
+      <div><button data-rom="kanji">KANJI.ROM</button><span></span></div>
+      <div><button id="mobile-load">D88 + BOOT</button><span id="mobile-file">FD1</span></div>
+      <input type="file" id="mobile-image" accept=".d88" hidden>
+      <div><button id="mobile-boot">IPL</button><button id="mobile-save">SAVE FD1</button>
+        <button data-launch="cpm-btn">CP/M</button></div>
+    </div>
+  </section>
   <section id="drivebay" aria-label="Front panel">
     <section id="cmt-deck" aria-label="CMT voice recorder">
       <div class="cmt-utility-strip">
@@ -493,6 +534,7 @@
   <section id="vkbd" hidden aria-label="MZ-2500 キーボード"></section>
   <div id="statusbar">
     <span id="status">POWER OFF</span>
+    <span id="mobile-mods" class="mobile"></span>
     <span id="fps"></span>
     <span id="audio-stat"></span>
     <button id="debug-toggle" title="デバッグ情報の表示/非表示">DEBUG</button>

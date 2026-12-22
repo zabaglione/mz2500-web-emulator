@@ -356,6 +356,7 @@ public:
     void set_sasi_write_protected(bool on) { sasi_.set_write_protected(on); }
     void set_sasi_target_id(uint8_t id) { sasi_.set_target_id(id); }
     uint8_t sasi_target_id() const { return sasi_.target_id(); }
+    uint32_t sasi_command_count() const { return sasi_.command_count(); }
     int sasi_phase() const { return static_cast<int>(sasi_.phase()); }
 
     bool set_adpcm_ram_size(uint32_t size) { return adpcm_.set_adpcm_ram_size(size); }

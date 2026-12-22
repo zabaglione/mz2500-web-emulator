@@ -276,6 +276,10 @@ EMSCRIPTEN_KEEPALIVE int emu_sasi_target() {
     return g_machine ? g_machine->sasi_target_id() : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE uint32_t emu_sasi_command_count() {
+    return g_machine ? g_machine->sasi_command_count() : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE int emu_sasi_phase() {
     return g_machine ? g_machine->sasi_phase() : 0;
 }

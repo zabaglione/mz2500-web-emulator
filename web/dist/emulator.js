@@ -1769,6 +1769,11 @@ async function refreshRomSlots() {
       refreshRomSlots();
     });
     box.appendChild(row);
+    const mobile = document.querySelector(`[data-rom="${slot.key}"]`);
+    if (mobile) {
+      mobile.onclick = () => row.querySelector('[data-act="reg"]').click();
+      mobile.nextElementSibling.textContent = saved ? saved.name : "SELECT ROM";
+    }
   }
 }
 refreshRomSlots();
@@ -1985,6 +1990,7 @@ function stopAtIplPrompt(message) {
   ctx2d.fillRect(0, 0, canvas.width, canvas.height);
   lampEls[0].classList.remove("on");
   lampEls[1].classList.remove("on");
+  for (const lamp of mobileLamps) lamp.classList.remove("on");
   fpsEl.textContent = "";
   audioStatEl.textContent = "";
   statusEl.textContent = message;
@@ -2124,7 +2130,7 @@ async function iplBoot(options = {}) {
   }
   const wantRealIpl = hasIpl &&
     (diskProfile === 2 ||
-     (!options.forceDummyIpl && (realIplEl.checked || requestedBootMode !== 0)));
+     (!options.forceDummyIpl && (options.preferRealIpl || realIplEl.checked || requestedBootMode !== 0)));
   // Floppy-less boot is allowed when a SASI disk is mounted: the dummy IPL
   // falls back to the EH-SASI partition table and boots the priority
   // partition natively (no option ROM needed).
@@ -2141,6 +2147,7 @@ async function iplBoot(options = {}) {
                                 : "HARD DISK IS NOT BOOTABLE");
     return false;
   }
+  resetVirtualKeyboard();
   applyAdpcmHostSettings();
   sioAppliedModem = [null, null];
   syncSioModemInputs();
@@ -2199,6 +2206,7 @@ async function powerOn() {
 
   const v = encodeURIComponent(window.BUILD_ID || "dev");
   audioCtx = new AudioContext();
+  audioCtx.resume().catch(() => {}); // Keep the initiating touch gesture on iOS.
   statusEl.textContent = "LOADING AUDIO...";
   await audioCtx.audioWorklet.addModule("audio-worklet.js?v=" + v);
   workletNode = new AudioWorkletNode(audioCtx, "mz-audio", { outputChannelCount: [2] });
@@ -2516,6 +2524,7 @@ function tick(now) {
     const consumed = (audioCtx.currentTime - audioT0) * rate;
     if (produced - consumed >= target) break;
     Module._emu_run_frame();
+    if (modeFrames) advanceModeKey();
     pumpSio();
     produced += pumpAudio();
     steps++;
@@ -2535,6 +2544,7 @@ function tick(now) {
   const lamps = Module._emu_fdd_lamps();
   lampEls[0].classList.toggle("on", (lamps & 1) !== 0);
   lampEls[1].classList.toggle("on", (lamps & 2) !== 0);
+  updateMobileLamps(lamps, now);
   updateSioUi(now);
   refreshCmtUi();
   refreshAdpcmUi();
@@ -2651,7 +2661,7 @@ refreshTenkeyButton();
 // sees the UNION, and a cell is released only once the last holder lets go.
 // Driving _emu_key from each source separately would let the first release
 // clear a cell somebody else is still pressing.
-const keySources = { phys: new Map(), tenkey: new Map(), vkbd: new Map() };
+const keySources = { phys: new Map(), tenkey: new Map(), vkbd: new Map(), mobile: new Map() };
 let appliedKeys = new Map(); // cells currently pressed in the core
 
 function cellId(pos) { return pos[0] + "," + pos[1]; }
@@ -2659,8 +2669,15 @@ function cellId(pos) { return pos[0] + "," + pos[1]; }
 function syncKeys() {
   if (!Module) { appliedKeys = new Map(); return; }
   const want = new Map();
-  for (const src of Object.values(keySources))
-    for (const [id, pos] of src) want.set(id, pos);
+  for (const src of Object.values(keySources)) {
+    // BASIC needs a separate scan with SHIFT up before accepting LOCK.
+    // Suspend virtual latches during a mode pulse, leaving host keys alone.
+    for (const [id, pos] of src) {
+      if (modeFrames && (src === keySources.mobile || src === keySources.vkbd) &&
+          (touchModifiers.has(id) || vkbdLatched.has(id))) continue;
+      want.set(id, pos);
+    }
+  }
   for (const [id, pos] of appliedKeys)
     if (!want.has(id)) Module._emu_key(pos[0], pos[1], 0);
   for (const [id, pos] of want)
@@ -2675,6 +2692,10 @@ function setKey(source, pos, down) {
 }
 
 function releaseAllKeys() {
+  // A blur cancels physical contacts, not intentionally latched modifiers
+  // or BASIC's input mode. Do not send another toggle on focus.
+  touches.clear();
+  syncTouch();
   keySources.phys.clear();
   keySources.tenkey.clear();
   // The on-screen keyboard's momentary keys go too - a pointer that leaves
@@ -2860,6 +2881,7 @@ for (const drive of [0, 1]) {
 function systemReset() {
   if (!Module) return;
   stopIplWatchdog();
+  resetVirtualKeyboard();
   Module._emu_system_reset();
   statusEl.textContent = "RUNNING (SYSTEM RESET)";
   restartAudio();
@@ -3050,7 +3072,7 @@ mouseBtn.addEventListener("click", () => {
 
 // reuse the existing screen canvas rather than a second lookup
 canvas.addEventListener("click", () => {
-  if (mouseEnabled && !document.pointerLockElement) canvas.requestPointerLock();
+  if (!portrait.matches && mouseEnabled && !document.pointerLockElement) canvas.requestPointerLock();
 });
 
 document.addEventListener("mousemove", (e) => {
@@ -3171,9 +3193,8 @@ window.addEventListener("blur", releaseHostMouseButtons);
 // cap, and the layout below reaches every one of them; the other 16 of the
 // matrix's 112 are cells the machine has no key for.
 //
-// mod: latching. SHIFT/CTRL/GRAPH/KANA/LOCK stay down until clicked again so
-// that a one-pointer user can do SHIFT+BREAK or GRAPH+key at all. Everything
-// else is momentary. w: key width in units of one standard cap.
+// SHIFT and CTRL latch. Mode keys light up too, but send one press per
+// tap because BASIC remembers the selected mode. w: key width in caps.
 const VKBD_BLOCKS = [
   { cls: "vk-main", rows: [
     [{ l: "アルゴ", p: [13, 0], w: 1.25 },
@@ -3199,7 +3220,7 @@ const VKBD_BLOCKS = [
      { l: "P", p: [6, 0] }, { l: "@", p: [9, 5] }, { l: "[", p: [9, 6] },
      { l: "↵", p: [3, 2], w: 2.5, t: "CR" }],
     [{ l: "CTRL", p: [11, 4], w: 1.5, mod: true },
-     { l: "LOCK", p: [11, 1], w: 1.5, mod: true },
+     { l: "LOCK", mode: "lock", p: [11, 1], w: 1.5, mod: true },
      { l: "A", p: [4, 1] }, { l: "S", p: [6, 3] }, { l: "D", p: [4, 4] },
      { l: "F", p: [4, 6] }, { l: "G", p: [4, 7] }, { l: "H", p: [5, 0] },
      { l: "J", p: [5, 2] }, { l: "K", p: [5, 3] }, { l: "L", p: [5, 4] },
@@ -3212,11 +3233,11 @@ const VKBD_BLOCKS = [
      { l: "/", p: [4, 0] }, { l: "_", p: [7, 5] },
      { l: "SHIFT", p: [11, 2], w: 3, mod: true }],
     [{ sp: 1 },
-     { l: "GRAPH", p: [11, 0], w: 1.5, mod: true },
+     { l: "GRAPH", mode: "graph", p: [11, 0], w: 1.5, mod: true },
      { l: "無変換", p: [12, 0], w: 1.75 },
      { l: "SPACE", p: [3, 1], w: 7.5 },
      { l: "変換", p: [12, 1], w: 1.75 },
-     { l: "カナ", p: [11, 3], w: 1.5, mod: true },
+     { l: "カナ", mode: "kana", p: [11, 3], w: 1.5, mod: true },
      { sp: 1 }],
   ] },
   { cls: "vk-tenkey", rows: [
@@ -3264,6 +3285,7 @@ function releaseVkbdAll() {
     }
   }
   vkbdLatched.clear();
+  refreshLegends();
   syncKeys();
 }
 
@@ -3277,6 +3299,10 @@ function vkbdSetHeld(key, held) {
 }
 
 function vkbdToggleLatch(key) {
+  if (key.mode) {
+    tapModeKey(key);
+    return;
+  }
   const id = cellId(key.p);
   const on = !vkbdLatched.has(id);
   if (on) vkbdLatched.add(id); else vkbdLatched.delete(id);
@@ -3285,6 +3311,7 @@ function vkbdToggleLatch(key) {
     btn.classList.toggle("down", on);
   }
   setKey("vkbd", key.p, on);
+  refreshLegends();
 }
 
 function buildVkbd() {
@@ -3368,3 +3395,455 @@ vkbdBtn.addEventListener("click", () => {
   refreshVkbd();
 });
 refreshVkbd();
+
+// Portrait console. The pad always drives individual tenkey cells, independent
+// of host cursor preferences. Text keys use the main keyboard matrix.
+const portrait = matchMedia("(max-width: 720px) and (orientation: portrait)");
+const mobileLamps = document.querySelectorAll("#mobile-strip .lamp");
+let lastCommand = 0, hdUntil = 0;
+function updateMobileLamps(lamps, now) {
+  if (!portrait.matches) return;
+  const count = Module._emu_sasi_command_count();
+  if (count !== lastCommand) hdUntil = now + 110;
+  lastCommand = count;
+  mobileLamps[0].classList.toggle("on", !!(lamps & 1));
+  mobileLamps[1].classList.toggle("on", !!(lamps & 2));
+  mobileLamps[2].classList.toggle("on", now < hdUntil);
+}
+
+const controls = document.getElementById("mobile-controls");
+const cross = document.getElementById("cross");
+const keys = document.getElementById("mobile-keys");
+const touches = new Map();
+const touchModifiers = new Map();
+// Both keyboard layouts control the same BASIC session. GRAPH and KANA
+// replace each other; LOCK independently selects the alphabet case.
+let capsLocked = false;
+let characterMode = null;
+const modeQueue = [];
+const modeReleaseFrames = 2;
+const modePulseFrames = 4 + modeReleaseFrames;
+const modeCycleFrames = 3 + modePulseFrames;
+let modeFrames = 0;
+function modeIsActive(mode) {
+  return mode === "lock" ? capsLocked : mode === characterMode;
+}
+function resetVirtualKeyboard() {
+  capsLocked = false;
+  characterMode = null;
+  modeFrames = modeQueue.length = 0;
+  releaseVkbdAll();
+  clearTouch();
+}
+function advanceModeKey() {
+  modeFrames--;
+  if (!modeFrames) {
+    modeQueue.shift();
+    if (modeQueue.length) modeFrames = modeCycleFrames;
+  }
+  // A fast tap during a mode change still needs a full key press.
+  if (!modeFrames) {
+    for (const touch of touches.values()) {
+      if (!touch.waitForMode) continue;
+      touch.waitForMode = false;
+      touch.until = performance.now() + 65;
+      if (touch.release) setTimeout(touch.release, 65);
+    }
+  }
+  if (modeFrames === modePulseFrames || modeFrames === modeReleaseFrames || !modeFrames) syncTouch();
+}
+function tapModeKey(key) {
+  if (!running) return;
+  if (key.mode === "lock") capsLocked = !capsLocked;
+  else characterMode = characterMode === key.mode ? null : key.mode;
+  modeQueue.push(key.p);
+  if (!modeFrames) {
+    const modifiersHeld = touchModifiers.size || vkbdLatched.size;
+    modeFrames = modifiersHeld ? modeCycleFrames : modePulseFrames;
+  }
+  syncTouch();
+}
+function syncTouch() {
+  const held = keySources.mobile;
+  held.clear();
+  for (const [id, pos] of touchModifiers) held.set(id, pos);
+  const active = [];
+  for (const btn of keys.querySelectorAll("[data-pos][aria-pressed]")) {
+    const mode = btn.dataset.modeKey;
+    const down = mode ? modeIsActive(mode) : touchModifiers.has(btn.dataset.pos);
+    if (mode) {
+      for (const desktop of vkbdButtons.get(btn.dataset.pos)) {
+        desktop.setAttribute("aria-pressed", String(down));
+        desktop.classList.toggle("down", down);
+      }
+    }
+    btn.setAttribute("aria-pressed", String(down));
+    if (down && !active.includes(btn.textContent)) active.push(btn.textContent);
+  }
+  document.getElementById("mobile-mods").textContent = active.join(" ");
+  for (const touch of touches.values()) {
+    if (!touch.waitForMode)
+      for (const pos of touch.positions) held.set(cellId(pos), pos);
+  }
+  refreshLegends();
+  for (const btn of controls.querySelectorAll("[data-pos]"))
+    btn.classList.toggle("pressed", btn.dataset.modeKey ? modeIsActive(btn.dataset.modeKey) : held.has(btn.dataset.pos));
+  if (modeFrames <= modePulseFrames && modeFrames > modeReleaseFrames) {
+    const pos = modeQueue[0];
+    held.set(cellId(pos), pos);
+  }
+  syncKeys();
+}
+function clearTouch() {
+  touchModifiers.clear();
+  touches.clear();
+  syncTouch();
+}
+function selectMode(mode) {
+  clearTouch();
+  if (mode !== "keys") showTenkey(false);
+  controls.classList.toggle("typing", mode === "keys");
+  for (const btn of controls.querySelectorAll("[data-mode]")) {
+    const active = btn.dataset.mode === mode;
+    btn.setAttribute("aria-pressed", String(active));
+    document.getElementById("mobile-" + btn.dataset.mode).hidden = !active;
+  }
+  document.getElementById("mobile-file").textContent = drives[0]?.name || "NO DISK";
+}
+portrait.addEventListener("change", () => {
+  clearTouch();
+  releaseVkbdAll();
+});
+controls.addEventListener("contextmenu", e => e.preventDefault());
+// Returning from the system file picker may lose the audio activation gesture.
+// The emulator is paced by this clock, so retry on the next trusted tap.
+controls.addEventListener("pointerup", () => {
+  if (audioCtx && audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+}, true);
+for (const btn of controls.querySelectorAll("[data-mode]"))
+  btn.onclick = () => selectMode(btn.dataset.mode);
+for (const btn of controls.querySelectorAll("[data-launch]")) {
+  btn.onclick = () => {
+    const id = btn.dataset.launch;
+    if (document.getElementById(id).disabled) return;
+    selectMode(id === "cpm-btn" ? "keys" : "pad");
+    controls.querySelector("[data-code=KeyZ] small").textContent =
+      id === "neko-demo-btn" ? "DASH" : "FIRE";
+    document.getElementById(id).click();
+  };
+}
+const mute = document.getElementById("mobile-mute");
+let priorVolume = 1;
+function showMute() {
+  mute.setAttribute("aria-pressed", String(Number(masterVolumeEl.value) === 0));
+}
+mute.onclick = () => {
+  const volume = Number(masterVolumeEl.value);
+  if (volume) priorVolume = volume;
+  masterVolumeEl.value = volume ? 0 : priorVolume;
+  masterVolumeEl.dispatchEvent(new Event("input"));
+};
+masterVolumeEl.addEventListener("input", showMute);
+showMute();
+
+const imagePicker = document.getElementById("mobile-image");
+document.getElementById("mobile-load").onclick = () => imagePicker.click();
+async function bootMobile(file) {
+  if (gameLaunchPromise || cpmHddPromise) return;
+  bootModeEl.value = "0";
+  try {
+    await ensurePowerOn();
+    if (!Module) return;
+    const options = {preferRealIpl: true};
+    if (file) {
+      await bootFromFile(file.name, new Uint8Array(await file.arrayBuffer()), options);
+    } else {
+      if (isBundledGame(0)) {
+        const saved = await loadDriveFromStore(0);
+        if (saved) await insertFile(0, saved.name, new Uint8Array(saved.buffer),
+                                    {noSave: true, current: saved.current});
+      }
+      await iplBoot(options);
+    }
+    if (running) selectMode("keys");
+  } catch (error) {
+    console.error(error);
+    statusEl.textContent = "BOOT FAILED";
+  }
+}
+imagePicker.onchange = () => {
+  const file = imagePicker.files[0];
+  imagePicker.value = "";
+  if (file) bootMobile(file);
+};
+document.getElementById("mobile-boot").onclick = () => bootMobile();
+document.getElementById("mobile-save").onclick = () => {
+  downloadDisk(0);
+};
+
+for (const btn of cross.querySelectorAll("[data-dir]"))
+  btn.dataset.pos = cellId(TENKEY_ARROWS.get("Arrow" + btn.dataset.dir));
+function steer(e) {
+  const rect = cross.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width - 0.5;
+  const y = (e.clientY - rect.top) / rect.height - 0.5;
+  const positions = [];
+  if (Math.abs(x) > 0.15) positions.push(TENKEY_ARROWS.get(x < 0 ? "ArrowLeft" : "ArrowRight"));
+  if (Math.abs(y) > 0.15) positions.push(TENKEY_ARROWS.get(y < 0 ? "ArrowUp" : "ArrowDown"));
+  touches.set(e.pointerId, {positions});
+  syncTouch();
+}
+cross.onpointerdown = e => {
+  if (!running) return;
+  e.preventDefault();
+  cross.setPointerCapture(e.pointerId);
+  steer(e);
+};
+cross.onpointermove = e => {
+  if (cross.hasPointerCapture(e.pointerId)) steer(e);
+};
+
+function bindTouch(btn, pos, textKey, modifier = false) {
+  btn.dataset.pos = cellId(pos);
+  btn.onpointerdown = e => {
+    if (!running) return;
+    e.preventDefault();
+    if (modifier) {
+      const id = cellId(pos);
+      if (!touchModifiers.delete(id)) touchModifiers.set(id, pos);
+    } else {
+      btn.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId, {
+        positions: [pos], waitForMode: textKey && modeFrames > 0,
+        until: performance.now() + (textKey ? 65 : 40)
+      });
+    }
+    syncTouch();
+  };
+}
+function endTouch(e) {
+  const touch = touches.get(e.pointerId);
+  if (!touch || touch.ending) return;
+  touch.ending = true;
+  const release = () => {
+    if (touches.get(e.pointerId) !== touch) return;
+    touches.delete(e.pointerId);
+    syncTouch();
+  };
+  // A tap can start and end between two emulator frames.
+  if (e.type === "pointerup" && touch.waitForMode)
+    touch.release = release;
+  else if (e.type === "pointerup" && touch.until > performance.now())
+    setTimeout(release, touch.until - performance.now());
+  else release();
+}
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  controls.addEventListener(event, endTouch);
+for (const btn of controls.querySelectorAll("[data-code]"))
+  bindTouch(btn, KEYMAP.get(btn.dataset.code), false);
+
+// Share every matrix position with the full keyboard. A "num:" prefix
+// distinguishes the keypad from identically labelled main keyboard keys.
+const caps = new Map();
+const mobileKeyLabels = new Map([
+  ["無変換", "NCONV"], ["変換", "CONV"], ["カナ", "KANA"]
+]);
+const japaneseKeys = /^ja(?:-|$)/i.test(navigator.language);
+const aliases = new Map([
+  ["BREAK","BRK"], ["⇦","BS"], ["↵","CR"], ["−","-"], ["アルゴ","ALGO"],
+  ["INST\nDEL","INS/DEL"], ["CLR\nHOME","CLR/HOME"]
+]);
+for (const block of VKBD_BLOCKS) {
+  for (const key of block.rows.flat()) {
+    if (!key.p) continue;
+    const label = aliases.get(key.l) || key.l;
+    const numeric = block.cls === "vk-tenkey" && /^[0-9.,+*/-]$/.test(label);
+    caps.set((numeric ? "num:" : "") + label, {...key, label});
+  }
+}
+const shiftedCaps = new Map([..."123456789-,./;:"].map((c, i) => [c, `!"#$%&'()=<>?+*`[i]]));
+// JIS 0x7e is drawn as an overline by the MZ character ROM.
+for (const [base, shift] of [["@", "`"], ["[", "{"], ["]", "}"], ["^", "‾"], ["¥", "|"]])
+  shiftedCaps.set(base, shift);
+// MZ-2500 User Manual pp. 19–20 (JIS kana and graphics). Key names identify the original matrix cells.
+const kanaCaps = new Map();
+const graphCaps = new Map();
+function mapLegends(map, names, labels) {
+  [...names].forEach((name, i) => map.set(name, labels[i]));
+}
+mapLegends(kanaCaps, "1234567890-^¥", "ヌフアウエオヤユヨワホヘー");
+mapLegends(kanaCaps, "QWERTYUIOP@[", "タテイスカンナニラセ゛゜");
+mapLegends(kanaCaps, "ASDFGHJKL;:]", "チトシハキクマノリレケム");
+mapLegends(kanaCaps, "ZXCVBNM,./_", "ツサソヒコミモネルメロ");
+const smallKana = new Map();
+mapLegends(smallKana, "34567890E[]Z,./", "ァゥェォャュョヲィ「」ッ、。・");
+
+// Draw geometric characters as vectors so even partial blocks and mixed
+// single/double rules appear on phones without a box-drawing font.
+const rule = path => ({path, outline: true});
+const solid = path => ({path, outline: false});
+mapLegends(graphCaps, "1234567890¥[]GHJK", "市町村区年月日時分秒円〒人●○◆♣");
+mapLegends(graphCaps, "QWAS", [
+  rule("M8 16a8 8 0 0 1 8-8"), rule("M0 8a8 8 0 0 1 8 8"),
+  rule("M16 8a8 8 0 0 1-8-8"), rule("M8 0a8 8 0 0 1-8 8")
+]);
+mapLegends(graphCaps, "ERDF", [
+  solid("M0 16L16 0V16Z"), solid("M0 0L16 16H0Z"),
+  solid("M0 0H16V16Z"), solid("M0 0H16L0 16Z")
+]);
+mapLegends(graphCaps, "TYU", [rule("M0 16L16 0"),rule("M0 0L16 16"),rule("M0 0L16 16M0 16L16 0")]);
+mapLegends(graphCaps, "IO", "♠♥");
+[...".;@^-PL"].forEach((name,i) => {
+  graphCaps.set(name, solid(`M0 0h${2*(i+1)}v16H0Z`));
+});
+[..."ZXCVBNM,"].forEach((name,i) => {
+  graphCaps.set(name, solid(`M0 16V${14-2*i}H16V16Z`));
+});
+graphCaps.set(":",solid("M0 0H16V1.5H0Z"));
+graphCaps.set("/",solid("M14 0H16V16H14Z"));
+graphCaps.set("_","");
+const graphPad = {
+  "7":"M8 16V8H16", "8":"M0 8H16M8 8V16", "9":"M0 8H8V16", "/":"M0 8H16",
+  "4":"M8 0V16M8 5H16M8 11H16", "5":"M8 0V16M0 5H16M0 11H16", "6":"M8 0V16M0 5H8M0 11H8",
+  "1":"M8 0V16M8 8H16", "2":"M8 0V16M0 8H16", "3":"M8 0V16M0 8H8", "-":"M8 0V16",
+  "0":"M8 0V8H16", ",":"M0 8H16M8 0V8", ".":"M0 8H8V0", "+":"M0 5H16M0 11H16"
+};
+for (const [name,path] of Object.entries(graphPad)) graphCaps.set("num:"+name,rule(path));
+graphCaps.set("num:*","");
+
+function modeLegend(name, shift) {
+  if (characterMode === "graph") return graphCaps.get(name);
+  if (characterMode !== "kana") return;
+  if (name.startsWith("num:")) {
+    const number = name.slice(4);
+    return shift && /^[0-5]$/.test(number) ? "ABCDEF"[number] : number;
+  }
+  if (kanaCaps.has(name)) return shift ? smallKana.get(name) || "" : kanaCaps.get(name);
+}
+
+function paintLegend(btn, legend, base) {
+  // No character is produced by some combinations. Leave a dim position
+  // reference without disabling the key for software reading the matrix.
+  btn.classList.toggle("no-character", legend === "");
+  if (legend && legend.path) {
+    btn.innerHTML = `<svg class="graph-glyph" viewBox="-1 -1 18 18" aria-hidden="true">
+      <path d="${legend.path}" ${legend.outline ? 'fill="none" stroke="currentColor" stroke-width="1.7"' : 'fill="currentColor"'}/>
+    </svg>`;
+    btn.setAttribute("aria-label","GRAPH " + base);
+  } else {
+    btn.removeAttribute("aria-label");
+    btn.textContent = legend || base;
+  }
+}
+
+let previousLegends;
+function refreshLegends() {
+  const shiftId = cellId(KEYMAP.get("ShiftLeft"));
+  const shifted = touchModifiers.has(shiftId) || vkbdLatched.has(shiftId);
+  const state = [characterMode,shifted,capsLocked].join("/");
+  if (state === previousLegends) return;
+  previousLegends = state;
+  for (const btn of keys.querySelectorAll("[data-cap]")) {
+    const name = btn.dataset.cap;
+    const useShift = btn.hasAttribute("data-letter") ? shifted !== capsLocked : shifted;
+    const base = btn.dataset.base;
+    const legend = modeLegend(name, shifted);
+    const fallback = characterMode === "kana" ? kanaCaps.get(name) : base;
+    paintLegend(btn, legend ?? (useShift ? btn.dataset.shift || base : base), fallback);
+  }
+  for (const [name,key] of caps) {
+    if (!graphCaps.has(name)) continue;
+    for (const btn of vkbdButtons.get(cellId(key.p)))
+      paintLegend(btn, modeLegend(name,shifted), characterMode === "kana" ? kanaCaps.get(name) : key.l);
+  }
+}
+
+function keyRow(type, labels) {
+  const row = document.createElement("div");
+  row.className = type;
+  for (const name of labels) {
+    if (!name) {
+      row.append(document.createElement("span"));
+      continue;
+    }
+    const btn = document.createElement("button");
+    row.append(btn);
+    if (name === "TENKEY") {
+      btn.id = "tenkey-toggle";
+      btn.innerHTML = `<svg viewBox="0 0 24 16" aria-hidden="true" fill="currentColor">
+        <path class="keypad-icon" d="M5 0h4v4H5zM10 0h4v4h-4zM15 0h4v4h-4z
+          M5 6h4v4H5zM10 6h4v4h-4zM15 6h4v4h-4zM5 12h4v4H5zM10 12h4v4h-4zM15 12h4v4h-4z"/>
+        <g class="keyboard-icon" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1" y="1" width="22" height="14" rx="2"/>
+          <path d="M4 5h16M4 8h16" stroke-dasharray="2 1.5"/><path d="M7 11h10"/>
+        </g>
+      </svg><span></span>`;
+      btn.onclick = () => showTenkey(!keys.classList.contains("extra"));
+      continue;
+    }
+    const key = caps.get(name);
+    btn.textContent = japaneseKeys ? key.label : (mobileKeyLabels.get(name) || key.label);
+    if (name === "ALGO") {
+      // Oared ship on the original keycap (MZ-2500 User Manual, p. 37).
+      btn.id = "mobile-algo";
+      btn.setAttribute("aria-label", "ALGO");
+      btn.innerHTML = `<svg viewBox="0 0 32 28" aria-hidden="true" fill="currentColor">
+        <path d="M2 14h16q5 0 8-5l-2 7q-1 4-6 4H7q-4 0-5-6M10 13l4-9v9zm6-8 4 8h-4zM14 1l6 2-6 1z"/>
+        <path d="M5 15q-5-1-2 6M8 17l4 9m1-9 4 9m1-9 4 8M24 8l5-5m-4 0 4 4"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M8 17h.1m4.9 0h.1m4.9 0h.1" stroke="var(--algo-deck)" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (/^[A-Z]$/.test(name)) {
+      btn.dataset.letter = "";
+      btn.dataset.base = name.toLowerCase();
+      btn.dataset.shift = name;
+    } else if (shiftedCaps.has(name)) {
+      btn.dataset.base = name;
+      btn.dataset.shift = shiftedCaps.get(name);
+    }
+    if (graphCaps.has(name)) {
+      btn.dataset.cap = name;
+      if (!btn.dataset.base) btn.dataset.base = key.label;
+    }
+    if (name.startsWith("num:")) btn.classList.add("numeric");
+    if (key.label.length > 1) btn.classList.add("word");
+    if (name === "CR") btn.classList.add("return-key");
+    if (key.mod) btn.setAttribute("aria-pressed", "false");
+    if ("←↑↓→".includes(name)) btn.classList.add("cursor");
+    if (key.mode) {
+      btn.id = "mobile-" + key.mode;
+      btn.dataset.modeKey = key.mode;
+      btn.dataset.pos = cellId(key.p);
+      btn.onpointerdown = e => {
+        e.preventDefault();
+        tapModeKey(key);
+      };
+    } else {
+      bindTouch(btn, key.p, true, key.mod);
+    }
+  }
+  keys.append(row);
+}
+function showTenkey(extra) {
+  keys.classList.toggle("extra", extra);
+  const toggle = document.getElementById("tenkey-toggle");
+  toggle.querySelector("span").textContent = extra ? "ABC" : "TENKEY";
+  toggle.setAttribute("aria-expanded", String(extra));
+  for (const row of keys.querySelectorAll(".letters, .aux"))
+    row.hidden = row.classList.contains("letters") === extra;
+}
+keyRow("editing", ["ALGO","ESC","BRK","TAB","INS/DEL","CLR/HOME","BS"]);
+keyRow("functions", Array.from({length:10}, (_, i) => "F" + (i + 1)));
+keyRow("characters", ["@","[","]","^","¥","_","GRAPH","LOCK","カナ"]);
+keyRow("letters", [..."1234567890"]);
+keyRow("letters", [..."QWERTYUIOP"]);
+keyRow("letters home-rows", [..."ASDFGHJKL", "CR", "SHIFT", ..."ZXCVBNM", "SHIFT"]);
+keyRow("aux", ["無変換","変換","num:7","num:8","num:9","num:/"]);
+keyRow("aux", ["HELP","COPY","num:4","num:5","num:6","num:*"]);
+keyRow("aux", ["SHIFT","BS","num:1","num:2","num:3","num:-"]);
+keyRow("aux", ["CR","num:0","num:,","num:.","num:+"]);
+keyRow("symbols", ["-","/",",",".",":",";","↑",null]);
+keyRow("bottom", ["CTRL","SPACE","TENKEY","←","↓","→"]);
+showTenkey(false);
+selectMode("pad");

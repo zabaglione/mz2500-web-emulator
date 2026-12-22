@@ -199,6 +199,7 @@ SasiController::Phase SasiController::command_error(uint8_t sense,
 SasiController::Phase SasiController::execute_command() {
     transfer_.clear();
     transfer_pos_ = 0;
+    ++command_count_;
     transfer_lba_ = command_lba();
     transfer_blocks_ = command_blocks();
     data_out_kind_ = DataOutKind::None;
