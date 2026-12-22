@@ -16,7 +16,7 @@ const MAX_STEPS_PER_TICK = 12; // catch-up bound after a stalled tab
 // KeyboardEvent.code -> [row, bit]; matches core/keyboard.h (I/O map key
 // matrix; SHIFT/'-'/';'/':' verified by typing into BASIC-M25 and reading
 // the echo). Punctuation follows the JIS layout the real machine uses.
-// Tenkey emulation: launching NEKO turns this on (and it persists), so
+// Tenkey emulation: launching NEKO on desktop turns this on (and it persists), so
 // the browser's arrow keys press the numeric-pad matrix cells the game
 // reads for movement on the real machine's keyboard.
 let tenkeyEmulation = localStorage.getItem("mzw_tenkey_emu") === "1";
@@ -2331,7 +2331,7 @@ function launchGame(button, title, disk) {
   button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
   localStorage.setItem("mzw_boot_mode", "0");
-  if (button === nekoDemoBtn) {
+  if (button === nekoDemoBtn && !portrait.matches) {
     tenkeyEmulation = true;
     localStorage.setItem("mzw_tenkey_emu", "1");
   }
@@ -2694,6 +2694,7 @@ function setKey(source, pos, down) {
 function releaseAllKeys() {
   // A blur cancels physical contacts, not intentionally latched modifiers
   // or BASIC's input mode. Do not send another toggle on focus.
+  clearPad();
   touches.clear();
   syncTouch();
   keySources.phys.clear();
@@ -2762,6 +2763,7 @@ function handleKey(e, down) {
 document.addEventListener("keydown", (e) => handleKey(e, true));
 document.addEventListener("keyup", (e) => handleKey(e, false));
 
+let touchJoyMask = 0;
 function pollGamepad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let mask = 0;
@@ -2777,7 +2779,7 @@ function pollGamepad() {
     if (t2 && t2.pressed) mask |= JOY_TRIG2;
     break;
   }
-  if (Module) Module._emu_joy(mask);
+  if (Module) Module._emu_joy(mask | touchJoyMask);
 }
 
 // ---- flush pending disk writes before the page goes away ------------------
@@ -3396,8 +3398,7 @@ vkbdBtn.addEventListener("click", () => {
 });
 refreshVkbd();
 
-// Portrait console. The pad always drives individual tenkey cells, independent
-// of host cursor preferences. Text keys use the main keyboard matrix.
+// Portrait console. The pad drives the joystick port, independently of the keyboard.
 const portrait = matchMedia("(max-width: 720px) and (orientation: portrait)");
 const mobileLamps = document.querySelectorAll("#mobile-strip .lamp");
 let lastCommand = 0, hdUntil = 0;
@@ -3496,12 +3497,14 @@ function syncTouch() {
 }
 function clearTouch() {
   touchModifiers.clear();
+  clearPad();
   touches.clear();
   syncTouch();
 }
 function selectMode(mode) {
   clearTouch();
   if (mode !== "keys") showTenkey(false);
+  padSwap.hidden = mode !== "pad";
   controls.classList.toggle("typing", mode === "keys");
   for (const btn of controls.querySelectorAll("[data-mode]")) {
     const active = btn.dataset.mode === mode;
@@ -3527,8 +3530,6 @@ for (const btn of controls.querySelectorAll("[data-launch]")) {
     const id = btn.dataset.launch;
     if (document.getElementById(id).disabled) return;
     selectMode(id === "cpm-btn" ? "keys" : "pad");
-    controls.querySelector("[data-code=KeyZ] small").textContent =
-      id === "neko-demo-btn" ? "DASH" : "FIRE";
     document.getElementById(id).click();
   };
 }
@@ -3581,17 +3582,47 @@ document.getElementById("mobile-save").onclick = () => {
   downloadDisk(0);
 };
 
-for (const btn of cross.querySelectorAll("[data-dir]"))
-  btn.dataset.pos = cellId(TENKEY_ARROWS.get("Arrow" + btn.dataset.dir));
+const padContacts = new Map();
+const padBits = {Up: JOY_UP, Down: JOY_DOWN, Left: JOY_LEFT, Right: JOY_RIGHT,
+                 A: JOY_TRIG1, B: JOY_TRIG2};
+const padButtons = controls.querySelectorAll("[data-dir], [data-trigger]");
+// Swap the on-screen buttons only. Each button keeps its own joystick bit.
+const padSwap = document.getElementById("pad-swap");
+const padActions = controls.querySelector("#mobile-pad .actions");
+function setPadSwap(swapped) {
+  padActions.classList.toggle("swapped", swapped);
+  padSwap.setAttribute("aria-pressed", String(swapped));
+}
+setPadSwap(localStorage.getItem("mzw_touch_pad_swap") === "1");
+padSwap.onclick = () => {
+  if (padContacts.size) return;
+  const swapped = !padActions.classList.contains("swapped");
+  setPadSwap(swapped);
+  localStorage.setItem("mzw_touch_pad_swap", swapped ? "1" : "0");
+  padSwap.blur();
+};
+function updatePad() {
+  padSwap.disabled = padContacts.size > 0;
+  touchJoyMask = 0;
+  for (const contact of padContacts.values()) touchJoyMask |= contact.mask;
+  for (const btn of padButtons) {
+    const bit = padBits[btn.dataset.dir || btn.dataset.trigger];
+    btn.classList.toggle("pressed", !!(touchJoyMask & bit));
+  }
+}
+function clearPad() {
+  padContacts.clear();
+  updatePad();
+}
 function steer(e) {
   const rect = cross.getBoundingClientRect();
   const x = (e.clientX - rect.left) / rect.width - 0.5;
   const y = (e.clientY - rect.top) / rect.height - 0.5;
-  const positions = [];
-  if (Math.abs(x) > 0.15) positions.push(TENKEY_ARROWS.get(x < 0 ? "ArrowLeft" : "ArrowRight"));
-  if (Math.abs(y) > 0.15) positions.push(TENKEY_ARROWS.get(y < 0 ? "ArrowUp" : "ArrowDown"));
-  touches.set(e.pointerId, {positions});
-  syncTouch();
+  let mask = 0;
+  if (Math.abs(x) > 0.15) mask |= x < 0 ? JOY_LEFT : JOY_RIGHT;
+  if (Math.abs(y) > 0.15) mask |= y < 0 ? JOY_UP : JOY_DOWN;
+  padContacts.set(e.pointerId, {mask});
+  updatePad();
 }
 cross.onpointerdown = e => {
   if (!running) return;
@@ -3600,10 +3631,20 @@ cross.onpointerdown = e => {
   steer(e);
 };
 cross.onpointermove = e => {
-  if (cross.hasPointerCapture(e.pointerId)) steer(e);
+  if (padContacts.has(e.pointerId) && cross.hasPointerCapture(e.pointerId)) steer(e);
 };
 
-function bindTouch(btn, pos, textKey, modifier = false) {
+for (const btn of controls.querySelectorAll("[data-trigger]")) {
+  btn.onpointerdown = e => {
+    if (!running) return;
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    padContacts.set(e.pointerId, {mask: padBits[btn.dataset.trigger], until: performance.now() + 65});
+    updatePad();
+  };
+}
+
+function bindTouch(btn, pos, modifier = false) {
   btn.dataset.pos = cellId(pos);
   btn.onpointerdown = e => {
     if (!running) return;
@@ -3614,21 +3655,24 @@ function bindTouch(btn, pos, textKey, modifier = false) {
     } else {
       btn.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, {
-        positions: [pos], waitForMode: textKey && modeFrames > 0,
-        until: performance.now() + (textKey ? 65 : 40)
+        positions: [pos], waitForMode: modeFrames > 0,
+        until: performance.now() + 65
       });
     }
     syncTouch();
   };
 }
 function endTouch(e) {
-  const touch = touches.get(e.pointerId);
+  const pad = padContacts.has(e.pointerId);
+  const contacts = pad ? padContacts : touches;
+  const touch = contacts.get(e.pointerId);
   if (!touch || touch.ending) return;
   touch.ending = true;
   const release = () => {
-    if (touches.get(e.pointerId) !== touch) return;
-    touches.delete(e.pointerId);
-    syncTouch();
+    if (contacts.get(e.pointerId) !== touch) return;
+    contacts.delete(e.pointerId);
+    if (pad) updatePad();
+    else syncTouch();
   };
   // A tap can start and end between two emulator frames.
   if (e.type === "pointerup" && touch.waitForMode)
@@ -3639,8 +3683,6 @@ function endTouch(e) {
 }
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
   controls.addEventListener(event, endTouch);
-for (const btn of controls.querySelectorAll("[data-code]"))
-  bindTouch(btn, KEYMAP.get(btn.dataset.code), false);
 
 // Share every matrix position with the full keyboard. A "num:" prefix
 // distinguishes the keypad from identically labelled main keyboard keys.
@@ -3820,7 +3862,7 @@ function keyRow(type, labels) {
         tapModeKey(key);
       };
     } else {
-      bindTouch(btn, key.p, true, key.mod);
+      bindTouch(btn, key.p, key.mod);
     }
   }
   keys.append(row);

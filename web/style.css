@@ -1382,12 +1382,22 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
   #screen-wrap { border: 0; border-radius: 0; box-shadow: none; }
   #screen { width: 100%; height: min(62.5vw, 46dvh); object-fit: contain; image-rendering: auto; }
   #mobile-strip {
-    display: flex; align-items: center; gap: 5vw; padding: 0 4vw;
+    display: flex; align-items: center; gap: min(3vw, 16px); padding: 0 3vw;
     height: clamp(27px, 4.6dvh, 40px); background: var(--cabinet);
     color: #333638; font: bold 12px monospace; border-bottom: 2px solid #908f88;
   }
   #mobile-strip span { display: flex; align-items: center; gap: 6px; }
   #mobile-strip strong { margin-left: auto; letter-spacing: 1px; font: italic 900 16px Arial; }
+  #pad-swap {
+    margin-left: auto; padding: 0 7px; height: min(30px, 94%); touch-action: manipulation;
+    border: 1px solid #85847c; border-radius: 5px; color: #303436; background: #ebe8de;
+    white-space: nowrap; font: bold 12px Arial;
+  }
+  #pad-swap[aria-pressed=true] { background: #34484b; color: #fff; }
+  @media (max-width: 350px) {
+    #mobile-strip { gap: 2vw; padding: 0 2vw; }
+    #mobile-strip strong { font-size: 13px; }
+  }
   #mobile-strip .lamp { width: 11px; height: 6px; border: 0; }
   #mobile-strip .lamp.on { background: #42ff81; box-shadow: 0 0 6px #009842; }
   #statusbar { min-height: 0; padding: 4px 10px; font-size: 10px; line-height: 12px; }
@@ -1427,11 +1437,12 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
   #mobile-controls .actions button {
     aspect-ratio: 1; border-radius: 50%; border: 2px solid #ffffff24;
     box-shadow: 0 4px 0 #080a0b, 0 0 0 4px #111416;
-    font-size: clamp(12px, 3.6vw, 19px);
+    font-size: clamp(18px, 6vw, 30px);
   }
-  .actions small { display: block; font-size: 9px; margin-top: 3px; }
-  #mobile-controls [data-code=Space] { background: #ae4039; transform: translateY(-20%); }
-  #mobile-controls [data-code=KeyZ] { transform: translateY(20%); }
+  #mobile-controls [data-trigger=B] { background: #ae4039; }
+  .actions.swapped { flex-direction: row-reverse; }
+  .actions button { transform: translateY(20%); }
+  .actions:not(.swapped) [data-trigger=B], .actions.swapped [data-trigger=A] { transform: translateY(-20%); }
   #mobile-controls .actions button.pressed { background: #e8b859; box-shadow: inset 0 2px 4px #0006; }
   #mobile-keys, #mobile-disk {
     display: grid; grid-auto-rows: minmax(0, 1fr); gap: min(1dvh, 7px);
