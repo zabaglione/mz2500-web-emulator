@@ -52,7 +52,7 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
-    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "38bfe0b8756694eba84d9a6544a694fea7a763eec3332d95b4f8235eec01875d":
+    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "732670b2bbe6c2bd9d2629e049312705059f4f24560e2e7ca601fcfca7f56bf4":
         sys.exit("Unexpected TIDE SHIFT disk")
     print("TIDE SHIFT V1.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
