@@ -710,6 +710,8 @@ private:
         bool crtc_hwin_written = false;
         bool palette_written = false;
         bool opn_port_a_output = false;
+        // SLN1 was written in the horizontal blanking before this raster
+        bool sln1_in_blank = false;
     };
     RasterLineState raster_line_[VBLANK_START_LINE] = {};
     // SAD0 as the G-CRTC loaded it at the top of the frame

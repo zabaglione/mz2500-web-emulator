@@ -568,6 +568,7 @@ void Mz2500::seed_raster_lines() {
         state.crtc_hwin_written = crtc_hwin_written_;
         state.palette_written = palette_written_;
         state.opn_port_a_output = opn_.port_a_is_output();
+        state.sln1_in_blank = false;
     }
 }
 
@@ -926,6 +927,10 @@ void Mz2500::io_out(uint16_t port, uint8_t value) {
         for (int line = raster_write_start_line();
              line < VBLANK_START_LINE; line++)
             raster_line_[line].gde[reg] = value;
+        if ((reg == 0x16 || reg == 0x17) && (blank_flags() & 0x02)) {
+            const int line = raster_write_start_line();
+            if (line < VBLANK_START_LINE) raster_line_[line].sln1_in_blank = true;
+        }
         if (reg == 0x05 && ((value >> 6) & 3) == 2) clear_gvram_window();
         return;
     }

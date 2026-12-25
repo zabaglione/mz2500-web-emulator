@@ -172,10 +172,15 @@ void Mz2500::render(uint8_t* rgba) const {
     static const int PAGE_SELECT[4] = {3, 1, 2, 3}; // both, first, second, both
     // The CG row address is a counter. The controller loads it from SAD0 once,
     // at the top of the frame, and adds one stride per display line; it is
-    // loaded again, from SAD2, only on the line that matches SLN1. Verified on
-    // a real machine: SAD0 rewritten on every line changes nothing below,
-    // while HDSC and the palette rewritten in the same loop do take effect.
-    // Not verified there: SLN1 moved behind the beam before the fixed area has
+    // loaded again, from SAD2, on the line that matches SLN1. Measured on a
+    // real machine with a test disk whose memory rows carry their own number:
+    // - SLN1 and SAD2 may be moved along on every line, if they stand still
+    //   when the line begins (written at least one raster ahead).
+    // - SLN1 written in the blanking right before its line comes too late for
+    //   the load. The match then falls together with the count, and the
+    //   counter ends up with the OR of the next row address and SAD2.
+    // - SAD0 rewritten mid-frame does nothing.
+    // Not measured: SLN1 moved behind the beam before the fixed area has
     // begun. It begins at once here, as if SLN1 had always held that value.
     uint32_t cg_row = 0;
     bool cg_fixed = false;
@@ -295,14 +300,23 @@ void Mz2500::render(uint8_t* rgba) const {
         const int win_x1 = gde[0x0D] * win_unit;
 
         if (!v200 || (y & 1) == 0) {
-            if (gy == sln1 || (gy > sln1 && !cg_fixed)) {
-                cg_row = (sad2 + (uint32_t)(cg_stride * (gy - sln1))) % ring;
+            // SLN1 as it stood when the line began
+            const bool late = v200 && y > 0 && state.sln1_in_blank;
+            const int match = late ? reg16(raster_line_[y - 1].gde, 0x16) : sln1;
+            if (late && gy == sln1 && gy != match) {
+                cg_row = ((cg_row + (uint32_t)cg_stride) % ring | sad2) % ring;
+                cg_fixed = true;
+            } else if (gy == match || (gy > match && !cg_fixed)) {
+                cg_row = (sad2 + (uint32_t)(cg_stride * (gy - match))) % ring;
                 cg_fixed = true;
             } else if (y == 0) {
                 cg_row = frame_sad0_ % ring;
             } else {
                 cg_row = (cg_row + (uint32_t)cg_stride) % ring;
             }
+        } else if (gy == sln1 && reg16(raster_line_[y - 1].gde, 0x16) != sln1) {
+            // the match arrives in the middle of the line
+            cg_row = (cg_row | sad2) % ring;
         }
 
         // CG source row
@@ -465,7 +479,11 @@ void Mz2500::render(uint8_t* rgba) const {
                             // the first and shares its address counter, so
                             // it scrolls and wraps with it. Colour 0 is the
                             // hole through which the screen behind shows.
-                            const uint32_t a1 = addr ^ 0x2000u;
+                            // HDSC moves the first screen only: on film of a
+                            // real machine the second one keeps still between
+                            // two steps of the start address.
+                            const uint32_t a1 = ((cg_base + (uint32_t)((gx >> 3) + ring)) % ring) ^ 0x2000u;
+                            const int bit = gx & 7;
                             int c2 = 0;
                             for (int p = 0; p < 4; p++) {
                                 if (!(plane_mask2 & (1 << p))) continue;
