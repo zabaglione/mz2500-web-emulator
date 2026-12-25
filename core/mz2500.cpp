@@ -231,6 +231,22 @@ bool Mz2500::graphics_scanning(int line) const {
     return gy >= gdevs && gy < gdeve;
 }
 
+// Port BDh bit7: is the raster inside the G-CRTC's own vertical window?
+// The controller reports its display window, not the monitor's: with
+// GDEVE = 184 in a 200-line mode a real machine drops the flag at raster
+// 368, not at 400. Unlike graphics_scanning() this ignores the layer enable
+// in the mode register, whose effect on the flag has not been measured.
+bool Mz2500::gde_window_open() const {
+    const int line = current_line();
+    if (line >= visible_lines()) return false;
+    const int scale = frame_cycles() == CYCLES_PER_FRAME_15KHZ ? 2 : 1;
+    const int gy = gde_v200(gde_regs_[0x0E]) ? (line * scale) >> 1
+                                             : line * scale;
+    const int gdevs = gde_regs_[0x08] | (gde_regs_[0x09] << 8);
+    const int gdeve = gde_regs_[0x0A] | (gde_regs_[0x0B] << 8);
+    return gy >= gdevs && gy < gdeve;
+}
+
 // Is the CRTC fetching the text planes on `line`? Its vertical text window
 // is registers 03h/05h, in two-raster lines from TEXT_WIN_LINE0 - the same
 // window BASIC's console@ programs, and the same one the frame composer
@@ -522,12 +538,16 @@ int Mz2500::raster_write_start_line() const {
     if (cpu_.cyc >= frame_origin_ + static_cast<uint64_t>(frame_cycles()))
         return VBLANK_START_LINE;
     const int scale = frame_cycles() == CYCLES_PER_FRAME_15KHZ ? 2 : 1;
-    return std::min(current_line() * scale, VBLANK_START_LINE);
+    // A raster whose horizontal blanking has begun is already on the screen,
+    // so a write made there first shows on the next one.
+    const int next = (blank_flags() & 0x02) ? 1 : 0;
+    return std::min((current_line() + next) * scale, VBLANK_START_LINE);
 }
 
 // Start of frame: every visible line inherits the complete display-facing
 // state. I/O writes overwrite only the current and later lines below.
 void Mz2500::seed_raster_lines() {
+    frame_sad0_ = (uint16_t)(gde_regs_[0x10] | (gde_regs_[0x11] << 8));
     for (int line = 0; line < VBLANK_START_LINE; line++) {
         RasterLineState& state = raster_line_[line];
         std::memcpy(state.crtc, crtc_regs_, sizeof(state.crtc));
@@ -680,7 +700,7 @@ uint8_t Mz2500::io_in_raw(uint16_t port) {
     case 0xBD:
         if (gde_regs_[7] & 0x10)
             return (uint8_t)((cpu_.cyc < gde_busy_until_ ? 0x01 : 0x00) |
-                             (blank_flags() & 0x01 ? 0x00 : 0x80));
+                             (gde_window_open() ? 0x80 : 0x00));
         return gvram_latch_[1];
     case 0xBE: return gvram_latch_[2];
     case 0xBF: return gvram_latch_[3];

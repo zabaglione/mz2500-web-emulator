@@ -170,6 +170,15 @@ void Mz2500::render(uint8_t* rgba) const {
     const uint32_t kmask = krom.empty() ? 0 : (uint32_t)krom.size() - 1;
     const bool blink_phase = ((frames_ / 28) & 1) == 0;
     static const int PAGE_SELECT[4] = {3, 1, 2, 3}; // both, first, second, both
+    // The CG row address is a counter. The controller loads it from SAD0 once,
+    // at the top of the frame, and adds one stride per display line; it is
+    // loaded again, from SAD2, only on the line that matches SLN1. Verified on
+    // a real machine: SAD0 rewritten on every line changes nothing below,
+    // while HDSC and the palette rewritten in the same loop do take effect.
+    // Not verified there: SLN1 moved behind the beam before the fixed area has
+    // begun. It begins at once here, as if SLN1 had always held that value.
+    uint32_t cg_row = 0;
+    bool cg_fixed = false;
     for (int y = 0; y < 400; y++) {
         const RasterLineState& state = raster_line_[y];
         const uint8_t* crtc = state.crtc;
@@ -231,7 +240,6 @@ void Mz2500::render(uint8_t* rgba) const {
         const int win_unit = h640 ? 8 : 4;
         const int cg_stride = h640 ? 80 : 40;
         const int hdsc = gde[0x0F] & 7;
-        const uint16_t sad0 = reg16(gde, 0x10);
         const uint16_t sad1 = reg16(gde, 0x12);
         const uint16_t sad2 = reg16(gde, 0x14);
         const uint16_t sln1 = reg16(gde, 0x16);
@@ -286,12 +294,22 @@ void Mz2500::render(uint8_t* rgba) const {
         const int win_x0 = gde[0x0C] * win_unit;
         const int win_x1 = gde[0x0D] * win_unit;
 
+        if (!v200 || (y & 1) == 0) {
+            if (gy == sln1 || (gy > sln1 && !cg_fixed)) {
+                cg_row = (sad2 + (uint32_t)(cg_stride * (gy - sln1))) % ring;
+                cg_fixed = true;
+            } else if (y == 0) {
+                cg_row = frame_sad0_ % ring;
+            } else {
+                cg_row = (cg_row + (uint32_t)cg_stride) % ring;
+            }
+        }
+
         // CG source row
         const uint8_t* cg_valid = nullptr;
         uint32_t cg_base = 0;
         if (cg_on && gy >= gdevs && gy < gdeve) {
-            cg_base = gde_row_address((uint32_t)gy, (uint32_t)cg_stride,
-                                      sad0, sad1, sad2, sln1);
+            cg_base = cg_row;
             cg_valid = reinterpret_cast<const uint8_t*>(1); // marker
         }
 

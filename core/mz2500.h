@@ -631,6 +631,7 @@ private:
     void charge_fdd_io_wait();
     void update_boot_sense_inputs();
     void io_out(uint16_t port, uint8_t value);
+    bool gde_window_open() const; // port BDh bit7
     uint8_t blank_flags() const; // raw raster state: bit0 VBLANK, bit1 HBLANK
     void log_port_once(uint16_t port, const char* dir);
     void service_interrupts();
@@ -711,6 +712,8 @@ private:
         bool opn_port_a_output = false;
     };
     RasterLineState raster_line_[VBLANK_START_LINE] = {};
+    // SAD0 as the G-CRTC loaded it at the top of the frame
+    uint16_t frame_sad0_ = 0;
     void seed_raster_lines();
     int raster_write_start_line() const;
 
