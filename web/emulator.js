@@ -138,6 +138,7 @@ const panelDetailBtn = document.getElementById("panel-detail-btn");
 const nekoDemoBtn = document.getElementById("neko-demo-btn");
 const tideBtn = document.getElementById("tide-btn");
 const kitsuneBtn = document.getElementById("kitsune-btn");
+const vesperBtn = document.getElementById("vesperbane-btn");
 const cpmHddBtn = document.getElementById("cpm-btn");
 
 let panelDetailed = localStorage.getItem("mzw_panel_detail") === "1";
@@ -1454,6 +1455,10 @@ const TIDE_DISK = "TIDE_SHIFT.d88";
 function playingTide() {
   return isBundledGame(0) && drives[0].name === TIDE_DISK;
 }
+const VESPER_DISK = "VESPERBANE.d88";
+function playingVesperbane() {
+  return isBundledGame(0) && drives[0].name === VESPER_DISK;
+}
 const KITSUNE_DISK = "KITSUNE.d88";
 
 // drive state: null or { name, volumes, current, origin }
@@ -1703,7 +1708,7 @@ function applyHwOptionsToMachine() {
   for (const o of HW_OPTIONS) {
     // KITSUNE loads the title into banks 28h-2Fh and uses the RGB palette.
     // Keep the overrides local to this boot, leaving stored preferences alone.
-    const needed = (playingTide() && ["hw-expram", "hw-expgram", "hw-mz1m10"].includes(o.id)) ||
+    const needed = ((playingTide() || playingVesperbane()) && ["hw-expram", "hw-expgram", "hw-mz1m10"].includes(o.id)) ||
       (playingKitsune() && (o.id === "hw-expgram" || o.id === "hw-mz1m10"));
     Module._emu_set_hw_option(o.kind, needed || document.getElementById(o.id).checked ? 1 : 0);
   }
@@ -2333,7 +2338,7 @@ function ensurePowerOn() {
 
 function launchGame(button, title, disk) {
   if (gameLaunchPromise) return gameLaunchPromise;
-  nekoDemoBtn.disabled = kitsuneBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
+  nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
   button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
   localStorage.setItem("mzw_boot_mode", "0");
@@ -2366,7 +2371,7 @@ function launchGame(button, title, disk) {
       statusEl.textContent = title + " LOAD FAILED";
     })
     .finally(() => {
-      nekoDemoBtn.disabled = kitsuneBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
+      nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
       button.removeAttribute("aria-busy");
       gameLaunchPromise = null;
     });
@@ -2403,7 +2408,7 @@ async function fetchCpmSystemManifest() {
 
 function launchCpmHdd() {
   if (cpmHddPromise) return cpmHddPromise;
-  nekoDemoBtn.disabled = kitsuneBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
+  nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
   cpmHddBtn.setAttribute("aria-busy", "true");
 
   // Explicit MZ-2500 action: make the mode switch visible and persistent,
@@ -2492,7 +2497,7 @@ function launchCpmHdd() {
       statusEl.textContent = "CP/M LAUNCH FAILED";
     })
     .finally(() => {
-      nekoDemoBtn.disabled = kitsuneBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
+      nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
       cpmHddBtn.removeAttribute("aria-busy");
       cpmHddPromise = null;
     });
@@ -2744,7 +2749,7 @@ function handleKey(e, down) {
   if (!Module || !running) return;
   // The game accepts 2/4/6/8 only. Send simultaneous arrows separately
   // even when the normal tenkey mapping would collapse them to 1/3/7/9.
-  if ((playingKitsune() || playingTide()) && TENKEY_ARROWS.has(e.code)) {
+  if ((playingKitsune() || playingTide() || playingVesperbane()) && TENKEY_ARROWS.has(e.code)) {
     setKey("phys", TENKEY_ARROWS.get(e.code), down);
     e.preventDefault();
     return;
@@ -2923,6 +2928,7 @@ document.getElementById("power").addEventListener("click", () => {
 });
 nekoDemoBtn.addEventListener("click", () =>
   launchGame(nekoDemoBtn, "NEKO CAN RUN DEMO", "neko_can_run_demo.d88"));
+vesperBtn.addEventListener("click", () => launchGame(vesperBtn, "VESPERBANE", VESPER_DISK));
 tideBtn.addEventListener("click", () => launchGame(tideBtn, "TIDE SHIFT", TIDE_DISK));
 kitsuneBtn.addEventListener("click", () =>
   launchGame(kitsuneBtn, "KITSUNE", KITSUNE_DISK));

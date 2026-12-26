@@ -37,6 +37,9 @@ python3 tools/kitsune_disk.py
 if [ -f ../games/tide_shift/build/TIDE_SHIFT.d88 ]; then
   cp ../games/tide_shift/build/TIDE_SHIFT.d88 web/dist/TIDE_SHIFT.d88
 fi
+if [ -f ../games/vesperbane/build/vesperbane.d88 ]; then
+  cp ../games/vesperbane/build/vesperbane.d88 web/dist/VESPERBANE.d88
+fi
 # Bundled CP/M Plus disk: use the standalone CP/M project only.
 # Never fall back to the obsolete monorepo CP/M 2.2 build.
 CPM_HDD_SOURCE="${CPM_HDD_SOURCE:-}"

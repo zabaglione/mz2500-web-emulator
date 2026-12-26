@@ -30,7 +30,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run_demo.d88", "KITSUNE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
+    "neko_can_run_demo.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -55,6 +55,9 @@ def main() -> None:
     if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "54be33a72c2ac3690d347641c6997366cd05842777166f24c50c6ff65ff61469":
         sys.exit("Unexpected TIDE SHIFT disk")
     print("TIDE SHIFT V1.0.2 SHA-256 OK")
+    if hashlib.sha256((DIST / "VESPERBANE.d88").read_bytes()).hexdigest() != "af4d989c8451092754d1d0ce4ddcfd4dbe861003e30b6bf30b92e259c36e80b6":
+        sys.exit("Unexpected VESPERBANE disk")
+    print("VESPERBANE V1.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
     print("KITSUNE provenance OK (BOOTH release SHA-256)")
     for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):

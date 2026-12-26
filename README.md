@@ -321,6 +321,10 @@ node build/test_cycle_counter.cjs
 
 CP/M v3.1.2 batches bank transfers. Measured emulated HDD boot time fell from 12.47s to 7.05s, and first A: to B: selection from 1.59s to 0.97s with formatted media. The disk layout is unchanged; existing CP/M Plus HDD files can be retained by using PUTSYS from the new boot FD.
 
+## VESPERBANE V1.0.0
+
+「VESPER」でROMなしで起動。方向キーまたはテンキーで移動、Zで鎖、Spaceでジャンプ、上＋Zでサブ武器。パッドはボタン1で鎖、ボタン2でジャンプ。起動から約16秒でオープニングが始まり、SpaceかZで飛ばせます。
+
 ## TIDE SHIFT V1.0.2
 
 「TIDE SHIFT」でROMなしで起動。左右キーまたはテンキー4・6で難易度選択とステアリング、Spaceで決定・加速、Zでブレーキ。パッドは左右とボタン1・2に対応。ランキング表示後は約10秒でタイトルに戻ります。

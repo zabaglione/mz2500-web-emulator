@@ -23,6 +23,7 @@
     <summary>ヘルプ</summary>
     <details class="help-topic">
       <summary>同梱ゲームの遊び方</summary>
+      <p><strong>VESPERBANE</strong> はROM不要のゴシックアクションゲームです。方向キーかテンキーで移動、Zで鎖、Spaceでジャンプ、上＋Zでサブ武器。ジョイパッドはボタン1で鎖、ボタン2でジャンプです。起動から約16秒でオープニングが始まり、SpaceかZで飛ばせます。起動時に拡張RAM、増設ビデオRAM、MZ-1M10を一時的に有効にします。</p>
       <p><strong>TIDE SHIFT</strong> はROM不要の疑似3Dレースゲームです。左右キーかテンキー4・6で難易度選択とハンドル操作、Spaceで決定・加速、Zでブレーキ。ジョイパッドはボタン1で決定・加速、ボタン2でブレーキです。起動時に拡張RAM、増設ビデオRAM、MZ-1M10を一時的に有効にします。</p>
       <p>電源が入っていなくても、画面下の <strong>KITSUNE</strong> を押すと
         『KITSUNE — Moonlit Pass』全編を遊べます。ROMの登録は不要です。
@@ -59,7 +60,7 @@
         利用者所有の <code>ipl.rom</code> を ROMスロットへ登録してください。</p>
       <p>POWER ONでは、ユーザーが保存したD88があれば自動的に再挿入します。
         保存済みD88がなければ無ディスクで待機し、同梱ゲームを自動で挿入しません。
-        NEKO・KITSUNE・TIDE SHIFTボタンで起動したゲームは保存済みD88を上書きしません。</p>
+        NEKO・KITSUNE・VESPERBANE・TIDE SHIFTボタンで起動したゲームは保存済みD88を上書きしません。</p>
       <p>画面下の DETAIL で、前面メディア部を通常のコンパクト表示と実機風の詳細表示に切り替えます。
         選択した表示はこのブラウザに保存されます。</p>
       <p>CMTはPCM WAV（同じ内容の .mti を含む）と、標準MZT／MZF／M12を読み込めます。
@@ -274,6 +275,7 @@
   </div>
   <section id="mobile-controls" class="mobile" aria-label="Touch controls">
     <div class="launch-row">
+      <button data-launch="vesperbane-btn" aria-label="Launch VESPERBANE">VESPER</button>
       <button data-launch="kitsune-btn">KITSUNE</button>
       <button data-launch="tide-btn">TIDE SHIFT</button>
       <button data-launch="neko-demo-btn">NEKO CAN RUN</button>
@@ -500,6 +502,14 @@
             <path d="m9 12 4 2m10-2-4 2m-5 4h4M16 7v3"/>
           </svg>
           <span class="game-launch-copy"><strong>KITSUNE</strong><small>GAME</small></span>
+        </button>
+        <button id="vesperbane-btn" class="panel-toggle game-launch" type="button"
+          aria-label="Launch VESPERBANE"
+          data-tooltip="VESPERBANE 全編をROMなしで起動。方向キーで移動、Zで鎖、Spaceでジャンプ、上＋Zでサブ武器">
+          <svg class="game-launch-icon" viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M16 2v3M9 18c2-3 1-7 3-10 1-2 2-3 4-3s3 1 4 3c2 3 1 7 3 10H9Zm5 0c0 4 4 4 4 0"/>
+          </svg>
+          <span class="game-launch-copy"><strong>VESPER</strong><small>GAME</small></span>
         </button>
         <button id="tide-btn" class="panel-toggle game-launch" type="button"
           aria-label="Launch TIDE SHIFT" data-tooltip="TIDE SHIFT をROMなしで起動。左右でハンドル、Spaceで決定・加速、Zでブレーキ">
