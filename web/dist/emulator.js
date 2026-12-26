@@ -16,17 +16,6 @@ const MAX_STEPS_PER_TICK = 12; // catch-up bound after a stalled tab
 // KeyboardEvent.code -> [row, bit]; matches core/keyboard.h (I/O map key
 // matrix; SHIFT/'-'/';'/':' verified by typing into BASIC-M25 and reading
 // the echo). Punctuation follows the JIS layout the real machine uses.
-// Tenkey emulation: launching NEKO on desktop turns this on (and it persists), so
-// the browser's arrow keys press the numeric-pad matrix cells the game
-// reads for movement on the real machine's keyboard.
-let tenkeyEmulation = localStorage.getItem("mzw_tenkey_emu") === "1";
-const TENKEY_ARROWS = new Map([
-  ["ArrowUp", [1, 2]],      // pad 8
-  ["ArrowDown", [2, 2]],    // pad 2
-  ["ArrowLeft", [2, 4]],    // pad 4
-  ["ArrowRight", [2, 6]],   // pad 6
-]);
-
 const KEYMAP = new Map([
   ["Space", [3, 1]],
   ["Tab", [3, 0]],
@@ -1789,7 +1778,9 @@ async function refreshRomSlots() {
 }
 refreshRomSlots();
 
-function refreshDriveUI(drive) {
+function onDriveChanged(drive) {
+  // A hot swap can change the mapping while an arrow is still held.
+  if (drive === 0 && keySources.arrows.size) applyArrows();
   const d = drives[drive];
   if (!d) {
     diskFilenameEls[drive].textContent = "NO DISK";
@@ -1822,7 +1813,7 @@ function pushVolume(drive) {
   Module.HEAPU8.set(bytes, ptr);
   const ok = Module._emu_insert_disk(drive, ptr, bytes.length);
   Module._free(ptr);
-  refreshDriveUI(drive);
+  onDriveChanged(drive);
   return ok !== 0;
 }
 
@@ -1851,7 +1842,7 @@ async function insertFile(drive, name, bytes, opts) {
   if (!opts || !opts.noSave) saveDriveToStore(drive, name, bytes, drives[drive].current);
   if (!Module) {
     // power still off: keep the selection, it is mounted at POWER ON
-    refreshDriveUI(drive);
+    onDriveChanged(drive);
     return true;
   }
   return pushVolume(drive);
@@ -1932,7 +1923,7 @@ async function insertBlank(drive) {
     origin: DRIVE_ORIGIN_USER,
   };
   saveDriveToStore(drive, "BLANK", bytes, 0);
-  refreshDriveUI(drive);
+  onDriveChanged(drive);
   refreshWpUI(drive);
   statusEl.textContent = `FD${drive + 1}: BLANK DISK (UNFORMATTED)`;
 }
@@ -2342,10 +2333,6 @@ function launchGame(button, title, disk) {
   button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
   localStorage.setItem("mzw_boot_mode", "0");
-  if (button === nekoDemoBtn && !portrait.matches) {
-    tenkeyEmulation = true;
-    localStorage.setItem("mzw_tenkey_emu", "1");
-  }
 
   gameLaunchPromise = (async () => {
     await ensurePowerOn();
@@ -2588,10 +2575,6 @@ function tick(now) {
 const CURSOR_DIR = {
   ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
 };
-const TENKEY_POS = { // MZ tenkey digit -> key matrix position
-  1: [2, 1], 2: [2, 2], 3: [2, 3], 4: [2, 4],
-  6: [2, 6], 7: [2, 7], 8: [1, 2], 9: [1, 3],
-};
 const KEY_OPTIONS = [
   { id: "key-tenkey", key: "mzw_key_tenkey", def: false },
   { id: "key-diag", key: "mzw_key_diag", def: true },
@@ -2607,17 +2590,15 @@ for (const o of KEY_OPTIONS) {
     keyOpt[o.id] = el.checked;
     localStorage.setItem(o.key, el.checked ? "1" : "0");
     if (o.id === "key-tenkey") refreshTenkeyButton();
-    applyTenkey();
+    applyArrows();
   });
 }
 
 const cursorHeld = { up: false, down: false, left: false, right: false };
-let tenkeyDown = new Set();
 
-function tenkeyWanted() {
-  if (!keyOpt["key-tenkey"]) return [];
+function tenkeyWanted(diagonal) {
   const { up, down, left, right } = cursorHeld;
-  if (keyOpt["key-diag"]) {
+  if (diagonal) {
     if (up && left) return [7];
     if (up && right) return [9];
     if (down && left) return [1];
@@ -2631,11 +2612,25 @@ function tenkeyWanted() {
   return out;
 }
 
-function applyTenkey() {
-  const want = new Set(tenkeyWanted());
-  keySources.tenkey.clear();
-  for (const d of want) keySources.tenkey.set(cellId(TENKEY_POS[d]), TENKEY_POS[d]);
-  tenkeyDown = want;
+function applyArrows() {
+  // The bundled games need separate 2/4/6/8 presses. Keep that override
+  // local to their disk, independent of the user's saved T.KEY preference.
+  const game = isBundledGame(0);
+  const arrows = keySources.arrows;
+  arrows.clear();
+  if (game || keyOpt["key-tenkey"]) {
+    for (const digit of tenkeyWanted(!game && keyOpt["key-diag"])) {
+      const pos = KEYMAP.get("Numpad" + digit);
+      arrows.set(cellId(pos), pos);
+    }
+  }
+  if (!game && (!keyOpt["key-tenkey"] || keyOpt["key-both"])) {
+    for (const [code, dir] of Object.entries(CURSOR_DIR)) {
+      if (!cursorHeld[dir]) continue;
+      const pos = KEYMAP.get(code);
+      arrows.set(cellId(pos), pos);
+    }
+  }
   syncKeys();
 }
 
@@ -2665,14 +2660,13 @@ refreshTenkeyButton();
 // the wrong mode, which is exactly what a disk swapped in by drag and drop
 // looked like. Releasing everything once the page can no longer observe a
 // release keeps the matrix honest.
-// Three independent things can hold the same matrix cell down at once: the
-// physical keyboard, the cursor->tenkey translation above, and the on-screen
-// keyboard (a latched SHIFT there while the real SHIFT key is held is the
-// obvious case). So none of them talks to the core directly - the machine
-// sees the UNION, and a cell is released only once the last holder lets go.
+// Independent inputs can hold the same matrix cell down at once, e.g. an
+// arrow and a physical keypad key, or a latched SHIFT on the on-screen
+// keyboard and the real SHIFT key. The machine sees the union, and a cell
+// is released only once the last holder lets go.
 // Driving _emu_key from each source separately would let the first release
 // clear a cell somebody else is still pressing.
-const keySources = { phys: new Map(), tenkey: new Map(), vkbd: new Map(), mobile: new Map() };
+const keySources = { phys: new Map(), arrows: new Map(), vkbd: new Map(), mobile: new Map() };
 let appliedKeys = new Map(); // cells currently pressed in the core
 
 function cellId(pos) { return pos[0] + "," + pos[1]; }
@@ -2709,13 +2703,12 @@ function releaseAllKeys() {
   touches.clear();
   syncTouch();
   keySources.phys.clear();
-  keySources.tenkey.clear();
+  keySources.arrows.clear();
   // The on-screen keyboard's momentary keys go too - a pointer that leaves
   // for another window never delivers its pointerup here either. Its
   // latched modifiers stay: they are deliberate, visible on screen, and the
   // user turns them off by clicking them again.
   releaseVkbdMomentary();
-  tenkeyDown = new Set();
   for (const dir of Object.keys(cursorHeld)) cursorHeld[dir] = false;
   syncKeys();
   if (Module) Module._emu_joy(0);
@@ -2729,8 +2722,19 @@ function handleKey(e, down) {
   // swallowed them and preventDefault kept them out of the field entirely,
   // which is why the debug watch box could not be typed into.
   const el = e.target;
-  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
-             el.tagName === "SELECT" || el.isContentEditable)) return;
+  const inField = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
+                         el.tagName === "SELECT" || el.isContentEditable);
+  const dir = CURSOR_DIR[e.code];
+  if (dir) {
+    // Always release a held arrow, even if clicking an option moved focus.
+    if (down && (inField || !Module || !running)) return;
+    if (!down && !cursorHeld[dir]) return;
+    cursorHeld[dir] = down;
+    applyArrows();
+    e.preventDefault();
+    return;
+  }
+  if (inField) return;
   // Esc releases the pointer lock; the browser eats that keypress, and the
   // one that ends a lock should not reach the machine either
   if (e.code === "Escape" && document.pointerLockElement) return;
@@ -2747,25 +2751,7 @@ function handleKey(e, down) {
     return;
   }
   if (!Module || !running) return;
-  // The game accepts 2/4/6/8 only. Send simultaneous arrows separately
-  // even when the normal tenkey mapping would collapse them to 1/3/7/9.
-  if ((playingKitsune() || playingTide() || playingVesperbane()) && TENKEY_ARROWS.has(e.code)) {
-    setKey("phys", TENKEY_ARROWS.get(e.code), down);
-    e.preventDefault();
-    return;
-  }
-  const dir = CURSOR_DIR[e.code];
-  if (dir && keyOpt["key-tenkey"]) {
-    cursorHeld[dir] = down;
-    applyTenkey();
-    if (!keyOpt["key-both"]) {
-      e.preventDefault();
-      return;
-    }
-  } else if (dir) {
-    cursorHeld[dir] = down;
-  }
-  const pos = (tenkeyEmulation && TENKEY_ARROWS.get(e.code)) || KEYMAP.get(e.code);
+  const pos = KEYMAP.get(e.code);
   if (pos) {
     setKey("phys", pos, down);
     e.preventDefault();
@@ -2838,7 +2824,7 @@ function ejectDrive(drive, options = {}) {
   const clearStored = options.clearStored !== false &&
     (!disk || disk.origin !== DRIVE_ORIGIN_GAME);
   if (clearStored) clearDriveStore(drive);
-  refreshDriveUI(drive);
+  onDriveChanged(drive);
   document.getElementById(`wp${drive}`).setAttribute("aria-pressed", "false");
   return hadDisk;
 }
