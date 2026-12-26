@@ -188,12 +188,27 @@ bool Mz2500::compat_window(uint16_t addr, int& bank, uint16_t& offset) const {
     return false;
 }
 
-void Mz2500::charge_compat_vram_wait() {
-    // The 4 MHz column in the official wait table assigns one wait to the
-    // legacy VRAM windows. It is already expressed on the common 6 MHz
-    // machine-time axis used by the rest of this core.
-    cpu_.cyc++;
-    if (cpu_step_active_) step_external_wait_++;
+uint64_t Mz2500::legacy_step_half_ticks() const {
+    const uint64_t elapsed = cpu_.cyc - step_start_;
+    const uint64_t internal = elapsed >= step_external_wait_
+        ? elapsed - step_external_wait_ : 0;
+    return internal * 3 + cpu_half_cycle_;
+}
+
+void Mz2500::charge_compat_vram_wait(int bank) {
+    int stall = 0;
+    if (boot_mode_ == 1 && memory_compat_mode() == 1 && bank != 0x38 &&
+        display_compat_mode() == 1 && (compat_graphics_mask_ & 7)) {
+        // The Z80 has charged instruction T-states, but run_frame has not
+        // converted them to machine ticks yet. Include earlier waits in
+        // this instruction exactly once (e.g. two writes from PUSH).
+        const uint64_t access = cpu_step_active_
+            ? step_start_ + step_external_wait_ + legacy_step_half_ticks() / 2
+            : cpu_.cyc;
+        stall = display_stall_cycles_at(access, MZ2000_GRAM_WINDOW);
+    }
+    // Keep the compatibility overlay's existing fixed machine tick.
+    charge_video_wait(stall, 1);
 }
 
 void Mz2500::charge_fdd_io_wait() {
@@ -279,19 +294,17 @@ bool Mz2500::layer_scanning(int bank, int line) const {
     return false;
 }
 
-int Mz2500::display_stall_cycles_current() const {
+int Mz2500::display_stall_cycles_at(uint64_t cycle, int window) const {
     const int cycles = frame_cycles();
     const int lines = frame_lines();
     // A Z80 instruction may cross the nominal run_frame() boundary before
     // the caller advances frame_origin_. Bus timing still belongs to the
     // new raster in that case, so wrap instead of pinning to the old frame's
     // final HBLANK cycle.
-    const int in_frame = cycle_in_frame(cpu_.cyc, frame_origin_, cycles);
+    const int in_frame = cycle_in_frame(cycle, frame_origin_, cycles);
     const int line = line_of_cycle_for(in_frame, cycles, lines);
     if (line >= visible_lines()) return 0;
-    const int hblank = cycles == CYCLES_PER_FRAME_15KHZ
-        ? HBLANK_CYCLES_15KHZ : HBLANK_CYCLES;
-    const int display_end = line_start_cycle_for(line + 1, cycles, lines) - hblank;
+    const int display_end = line_start_cycle_for(line + 1, cycles, lines) - window;
     return in_frame < display_end ? display_end - in_frame : 0;
 }
 
@@ -302,15 +315,21 @@ int Mz2500::display_stall_cycles_current() const {
 void Mz2500::charge_access_wait(int bank) {
     // At 4 MHz, direct GRAM/text/PCG mappings carry no extra wait; only the
     // read-modify-write window keeps one. The compatibility overlay handled
-    // by compat_window() is a separate path and always carries one wait.
+    // by compat_window() has its own bus arbitration and fixed weight.
     const int weight = boot_mode_ != 0
         ? ((bank >= 0x30 && bank <= 0x33) ? 1 : 0)
         : bank_access_wait(bank);
     if (!weight) return;
+    const int hblank = frame_cycles() == CYCLES_PER_FRAME_15KHZ
+        ? HBLANK_CYCLES_15KHZ : HBLANK_CYCLES;
     const int stall = boot_mode_ == 0 && layer_scanning(bank, current_line())
-        ? display_stall_cycles_current() : 0;
+        ? display_stall_cycles_at(cpu_.cyc, hblank) : 0;
+    charge_video_wait(stall, weight);
+}
+
+void Mz2500::charge_video_wait(int stall, int weight) {
     const uint64_t charged = static_cast<uint64_t>(stall + weight);
-    cpu_.cyc += static_cast<unsigned long>(charged);
+    cpu_.cyc += charged;
     if (cpu_step_active_) step_external_wait_ += charged;
     if (stall_counters_) {
         stall_counters_->hits[insn_pc_]++;
@@ -350,7 +369,7 @@ uint8_t Mz2500::cb_read(void* ud, uint16_t addr) {
     int compat_bank = 0;
     uint16_t compat_offset = 0;
     if (m->compat_window(addr, compat_bank, compat_offset)) {
-        m->charge_compat_vram_wait();
+        m->charge_compat_vram_wait(compat_bank);
         return m->mem_.bank_present(compat_bank)
             ? m->mem_.bank_ptr(compat_bank)[compat_offset] : 0xFF;
     }
@@ -368,7 +387,7 @@ void Mz2500::cb_write(void* ud, uint16_t addr, uint8_t value) {
     int compat_bank = 0;
     uint16_t compat_offset = 0;
     if (m->compat_window(addr, compat_bank, compat_offset)) {
-        m->charge_compat_vram_wait();
+        m->charge_compat_vram_wait(compat_bank);
         if (m->mem_.bank_present(compat_bank))
             m->mem_.bank_ptr(compat_bank)[compat_offset] = value;
         return;
@@ -1588,7 +1607,7 @@ void Mz2500::run_frame() {
             trap_hit_ = true;
             dump_forensics("watch PC reached");
         }
-        const uint64_t step_start = cpu_.cyc;
+        step_start_ = cpu_.cyc;
         step_external_wait_ = 0;
         cpu_step_active_ = true;
         observe_stack_instruction(cpu_.pc, cpu_.sp, true);
@@ -1596,11 +1615,8 @@ void Mz2500::run_frame() {
         cpu_step_active_ = false;
         observe_stack_instruction(insn_pc_, cpu_.sp, false);
         if (boot_mode_ != 0) {
-            const uint64_t elapsed = cpu_.cyc - step_start;
-            const uint64_t internal = elapsed >= step_external_wait_
-                ? elapsed - step_external_wait_ : 0;
-            const uint64_t half_ticks = internal * 3 + cpu_half_cycle_;
-            cpu_.cyc = step_start + step_external_wait_ + half_ticks / 2;
+            const uint64_t half_ticks = legacy_step_half_ticks();
+            cpu_.cyc = step_start_ + step_external_wait_ + half_ticks / 2;
             cpu_half_cycle_ = static_cast<uint8_t>(half_ticks & 1);
         } else {
             cpu_half_cycle_ = 0;

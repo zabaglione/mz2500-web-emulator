@@ -611,7 +611,8 @@ private:
     // raster the CPU is on? Only then does it hold the bus long enough to
     // stall the access. See charge_access_wait() in mz2500.cpp.
     bool layer_scanning(int bank, int line) const;
-    int display_stall_cycles_current() const;
+    int display_stall_cycles_at(uint64_t cycle, int window) const;
+    void charge_video_wait(int stall, int weight);
     bool graphics_scanning(int line) const;
     bool text_scanning(int line) const;
     WinKind text_vwin_kind() const {
@@ -627,7 +628,8 @@ private:
     int decode_display_compat_mode(uint8_t mode_register) const;
     void render_compat_line(uint8_t* row, int y, int mode) const;
     bool compat_window(uint16_t addr, int& bank, uint16_t& offset) const;
-    void charge_compat_vram_wait();
+    void charge_compat_vram_wait(int bank);
+    uint64_t legacy_step_half_ticks() const;
     void charge_fdd_io_wait();
     void update_boot_sense_inputs();
     void io_out(uint16_t port, uint8_t value);
@@ -853,6 +855,7 @@ private:
     // added by memory callbacks are already machine-time ticks and are not
     // scaled a second time.
     uint8_t cpu_half_cycle_ = 0;
+    uint64_t step_start_ = 0;
     uint64_t step_external_wait_ = 0;
     bool cpu_step_active_ = false;
     // A hardware IPL starts the ROM before its RAM check has completed. Keep
