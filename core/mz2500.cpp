@@ -197,15 +197,22 @@ uint64_t Mz2500::legacy_step_half_ticks() const {
 
 void Mz2500::charge_compat_vram_wait(int bank) {
     int stall = 0;
-    if (boot_mode_ == 1 && memory_compat_mode() == 1 && bank != 0x38 &&
-        display_compat_mode() == 1 && (compat_graphics_mask_ & 7)) {
-        // The Z80 has charged instruction T-states, but run_frame has not
-        // converted them to machine ticks yet. Include earlier waits in
-        // this instruction exactly once (e.g. two writes from PUSH).
-        const uint64_t access = cpu_step_active_
+    // With MODE 2500 the IPL can select 2000 (Z) or 80B (X) without
+    // dividing the CPU clock. Match the two controller latches as well:
+    // they need not switch at the same time during boot.
+    const int mode = memory_compat_mode();
+    const bool scanning =
+        (mode == 1 && (boot_mode_ == 0 || boot_mode_ == 1) && (compat_graphics_mask_ & 7)) ||
+        (mode == 2 && boot_mode_ == 0 && (compat_vram_control_ & 6));
+    if (bank != 0x38 && scanning && display_compat_mode() == mode) {
+        // Only a 4 MHz instruction still needs conversion to machine ticks.
+        // Earlier waits in the same instruction are already machine ticks.
+        const uint64_t access = cpu_step_active_ && boot_mode_ != 0
             ? step_start_ + step_external_wait_ + legacy_step_half_ticks() / 2
             : cpu_.cyc;
-        stall = display_stall_cycles_at(access, MZ2000_GRAM_WINDOW);
+        const int window = frame_cycles() == CYCLES_PER_FRAME_15KHZ
+            ? COMPAT_GRAM_WINDOW_15KHZ : HBLANK_CYCLES;
+        stall = display_stall_cycles_at(access, window);
     }
     // Keep the compatibility overlay's existing fixed machine tick.
     charge_video_wait(stall, 1);

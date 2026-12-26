@@ -46,10 +46,10 @@ constexpr int LINES_PER_FRAME_15KHZ = 262;
 constexpr int VBLANK_START_LINE_15KHZ = 200;
 constexpr int HBLANK_CYCLES_15KHZ = 110;
 
-// Estimated G-RAM access window in MZ-2000 compatibility mode at 15 kHz.
-// 64 T at 4 MHz spans 96 ticks on the 6 MHz machine clock. This models
-// bus availability, independently of the horizontal blanking signal.
-constexpr int MZ2000_GRAM_WINDOW = 64 * 3 / 2;
+// At 15 kHz, use the MZ-2000 estimate of 64 T at 4 MHz (96 master
+// ticks) for the compatibility G-RAM bus, independent of CPU speed.
+// At 24 kHz provisionally share the native HBLANK_CYCLES window below.
+constexpr int COMPAT_GRAM_WINDOW_15KHZ = 64 * 3 / 2;
 
 constexpr int line_start_cycle_for(int line, int cycles, int lines) {
     return static_cast<int>(((int64_t)line * cycles + lines - 1) / lines);
