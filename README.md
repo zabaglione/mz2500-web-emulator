@@ -353,6 +353,8 @@ CP/M v3.1.2 batches bank transfers. Measured emulated HDD boot time fell from 12
 
 「VESPER」でROMなしで起動。方向キーまたはテンキーで移動、Zで鎖、Spaceでジャンプ、上＋Zでサブ武器。パッドはボタン1で鎖、ボタン2でジャンプ。起動から約16秒でオープニングが始まり、SpaceかZで飛ばせます。
 
-## TIDE SHIFT V1.0.2
+## TIDE SHIFT V1.0.3
+
+坂道で道路と遠景の切り替えをそろえ、地平線のちらつきを抑えました。ステージG〜Oでは空にグラデーションと薄い雲を加えました。[D88と取扱説明書をBOOTHで無料配布しています。](https://zabaglione.booth.pm/items/9472606)
 
 「TIDE SHIFT」でROMなしで起動。左右キーまたはテンキー4・6で難易度選択とステアリング、Spaceで決定・加速、Zでブレーキ。パッドは左右とボタン1・2に対応。ランキング表示後は約10秒でタイトルに戻ります。

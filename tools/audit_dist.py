@@ -53,9 +53,9 @@ def main() -> None:
         fail(f"missing files in dist: {sorted(missing)}")
     print(f"file set OK ({len(names)} files)")
 
-    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "54be33a72c2ac3690d347641c6997366cd05842777166f24c50c6ff65ff61469":
+    if hashlib.sha256((DIST / "TIDE_SHIFT.d88").read_bytes()).hexdigest() != "36f7539ffade1dd95daf8538fbc34cdcf446dd8aba95679d97975092410d9038":
         sys.exit("Unexpected TIDE SHIFT disk")
-    print("TIDE SHIFT V1.0.2 SHA-256 OK")
+    print("TIDE SHIFT V1.0.3 SHA-256 OK")
     if hashlib.sha256((DIST / "VESPERBANE.d88").read_bytes()).hexdigest() != "af4d989c8451092754d1d0ce4ddcfd4dbe861003e30b6bf30b92e259c36e80b6":
         sys.exit("Unexpected VESPERBANE disk")
     print("VESPERBANE V1.0.0 SHA-256 OK")
