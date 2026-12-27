@@ -149,6 +149,8 @@ let audioCtx = null;
 let workletNode = null;
 let masterGainNode = null;
 let running = false;
+let activeHardware=null;
+let hardwarePanel=null;
 
 const savedMasterVolumeText = localStorage.getItem("mzw_master_volume");
 const savedMasterVolume = savedMasterVolumeText === null ? 1 : Number(savedMasterVolumeText);
@@ -402,7 +404,7 @@ function parseSioInput(text) {
 }
 
 function injectSioBytes(channel, bytes) {
-  if (!Module) return 0;
+  if (!Module || (channel===1 && activeHardware?.id==="2520")) return 0;
   let accepted = 0;
   for (const byte of bytes) accepted += Module._emu_sio_rx_queue(channel, byte) ? 1 : 0;
   return accepted;
@@ -438,7 +440,7 @@ function pumpSio() {
       if (value < 0) break;
       bytes.push(value);
     }
-    if (!bytes.length || !Module._emu_sio_rs232_connected(channel)) continue;
+    if (!bytes.length || (channel===1 && activeHardware?.id==="2520") || !Module._emu_sio_rs232_connected(channel)) continue;
     appendSioCapture(channel, bytes);
     if (channel !== selected) continue;
     if (mode === "loopback") loopbackSioBytes(channel, bytes);
@@ -771,7 +773,7 @@ function wavTapeName(name) {
 }
 
 function mountCmtMedia() {
-  if (!Module || !cmtMedia || !cmtMedia.bytes.length) return false;
+  if (!Module || activeHardware?.id==="2520" || !cmtMedia || !cmtMedia.bytes.length) return false;
   if (tapeImageError(cmtMedia.bytes)) return false;
   const kind = detectTapeKind(cmtMedia.bytes);
   const ptr = Module._malloc(cmtMedia.bytes.length);
@@ -790,7 +792,7 @@ function mountCmtMedia() {
 }
 
 function persistCmt() {
-  if (!Module || !cmtMedia) return;
+  if (!Module || activeHardware?.id==="2520" || !cmtMedia) return;
   const dirty = Module._emu_cmt_dirty() !== 0;
   if (dirty || cmtMedia.kind === "wav") {
     const bytes = cmtSnapshot();
@@ -830,7 +832,7 @@ function refreshCmtUi() {
   const wp = Module ? Module._emu_cmt_wp() !== 0 : !!(cmtMedia && cmtMedia.wp);
   const recording = !!Module && Module._emu_cmt_recording() !== 0;
 
-  if (Module && cmtMedia && cmtMedia.inserted !== loaded) {
+  if (Module && activeHardware?.id!=="2520" && cmtMedia && cmtMedia.inserted !== loaded) {
     cmtMedia.inserted = loaded;
     saveCmtToStore(cmtMedia);
   }
@@ -1288,7 +1290,7 @@ function adpcmGpioInputMask() {
 function applyAdpcmHostSettings() {
   const gain = Number(adpcmGainEl.value) / 100;
   adpcmGainValueEl.textContent = gain.toFixed(2);
-  if (!Module) return;
+  if (!Module || !(activeHardware?.mask&MzHardware.ADPCM)) return;
   Module._emu_adpcm_set_ram_size(Number(adpcmRamEl.value));
   Module._emu_adpcm_set_gain(gain);
   Module._emu_adpcm_set_gpio_inputs(adpcmGpioInputMask());
@@ -1297,6 +1299,11 @@ function applyAdpcmHostSettings() {
 function refreshAdpcmUi() {
   if (!Module) {
     adpcmStateEl.textContent = "POWER OFF";
+    return;
+  }
+  if(!(activeHardware?.mask&MzHardware.ADPCM)){
+    adpcmStateEl.textContent="BOARD NOT INSTALLED";
+    adpcmUiSignature="";
     return;
   }
   const direction = Module._emu_adpcm_gpio_direction() & 0x0F;
@@ -1357,6 +1364,10 @@ async function toggleAdpcmInput() {
       noiseSuppression: false,
       autoGainControl: false,
     }});
+    if(!(activeHardware?.mask&MzHardware.ADPCM)){
+      for(const track of stream.getTracks())track.stop();
+      return;
+    }
     Module._emu_adpcm_clear_input();
     adpcmInputStream = stream;
     adpcmInputSource = audioCtx.createMediaStreamSource(stream);
@@ -1683,38 +1694,65 @@ async function applyRomsToMachine() {
   }
 }
 
-// ---- expansion-board configuration (persisted, default all installed) ----
-const HW_OPTIONS = [
-  { id: "hw-expram", kind: 0, key: "mzw_hw_expram" },
-  { id: "hw-expgram", kind: 1, key: "mzw_hw_expgram" },
-  { id: "hw-mz1m10", kind: 2, key: "mzw_hw_mz1m10" },
-  { id: "hw-adpcm", kind: 3, key: "mzw_hw_adpcm" },
-  { id: "hw-emm", kind: 4, key: "mzw_hw_emm" },
-  { id: "hw-sasi", kind: 5, key: "mzw_hw_sasi" },
-];
-function applyHwOptionsToMachine() {
-  if (!Module) return;
-  for (const o of HW_OPTIONS) {
-    // KITSUNE loads the title into banks 28h-2Fh and uses the RGB palette.
-    // Keep the overrides local to this boot, leaving stored preferences alone.
-    const needed = ((playingTide() || playingVesperbane()) && ["hw-expram", "hw-expgram", "hw-mz1m10"].includes(o.id)) ||
-      (playingKitsune() && (o.id === "hw-expgram" || o.id === "hw-mz1m10"));
-    Module._emu_set_hw_option(o.kind, needed || document.getElementById(o.id).checked ? 1 : 0);
+// Expansion changes take effect together at power-on / IPL. CPU RESET
+// and a cancelled launch must leave the running session alone.
+function refreshHardwareControls() {
+  const id=hardwarePanel.selected.id;
+  for(const option of bootModeEl.options)
+    option.disabled=id==="2520" && option.value!=="0";
+  bootModeEl.value=String(MzHardware.bootMode(id,localStorage.getItem("mzw_boot_mode")));
+  const restricted=id==="2520";
+  for(const id of ["kitsune-btn","tide-btn","vesperbane-btn"]){
+    const button=document.getElementById(id);
+    button.disabled=restricted || nekoDemoBtn.disabled;
+    document.querySelector('[data-launch="'+id+'"]').disabled=button.disabled;
   }
+  const live=activeHardware || hardwarePanel.selected;
+  const deck=live.id!=="2520";
+  cmtDeckEl.inert=!deck;
+  cmtDeckEl.classList.toggle("hw-absent",!deck);
+  document.getElementById("cmt-config").hidden=!deck;
+  sioChannelEl.options[1].disabled=!deck;
+  if(!deck && sioChannelEl.value==="1"){
+    sioChannelEl.value="0";
+    sioTerminalDirty=true;
+    sioAppliedModem=[null,null];
+  }
+  const hasAudio=!!(live.mask&MzHardware.ADPCM);
+  for(const item of [adpcmRamEl,adpcmGainEl,adpcmInputEl,document.getElementById("adpcm-gpio")])
+    item.disabled=!hasAudio;
 }
-for (const o of HW_OPTIONS) {
-  const el = document.getElementById(o.id);
-  el.checked = localStorage.getItem(o.key) !== "0"; // default: installed
-  el.addEventListener("change", () => {
-    localStorage.setItem(o.key, el.checked ? "1" : "0");
-    applyHwOptionsToMachine(); // RAM/GRAM changes settle at the next IPL
-  });
+function applyHwOptionsToMachine(program="") {
+  const boot=hardwarePanel.activate(program);
+  if(!boot)return false;
+  const previous=activeHardware;
+  if(previous && previous.id!=="2520" && boot.id==="2520" && Module._emu_cmt_loaded()){
+    // Snapshot the loaded tape before disconnecting. Do not persist a
+    // user eject: the deck should come back on the next compatible IPL.
+    void flushCmtPersist();
+    Module._emu_cmt_eject();
+  }
+  activeHardware=boot;
+  // Remove cards before adding replacements. Even an in-memory change
+  // from one pair to another never transiently installs a third card.
+  for(const on of [false,true]){
+    for(const card of MzHardware.options)
+      if(!!(boot.mask&card.bit)===on)Module._emu_set_hw_option(card.kind,Number(on));
+  }
+  if(!(boot.mask&MzHardware.ADPCM) && adpcmInputStream)stopAdpcmInput();
+  if(boot.id==="2520" && webSerialChannel===1)void disconnectWebSerial("Channel B unavailable");
+  if(previous?.id==="2520" && boot.id!=="2520" && cmtMedia?.inserted)mountCmtMedia();
+  refreshHardwareControls();
+  if(previous)refreshCmtUi();
+  refreshAdpcmUi();
+  return true;
 }
-
 const realIplEl = document.getElementById("real-ipl-mode");
 const bootModeEl = document.getElementById("boot-mode");
-bootModeEl.value = localStorage.getItem("mzw_boot_mode") || "0";
+hardwarePanel=createHardwarePanel(localStorage,refreshHardwareControls);
+refreshHardwareControls();
 bootModeEl.addEventListener("change", () => {
+  bootModeEl.value=String(MzHardware.bootMode(hardwarePanel.selected.id,bootModeEl.value));
   localStorage.setItem("mzw_boot_mode", bootModeEl.value);
   if (Number(bootModeEl.value) !== 0 && isBundledGame(0)) {
     ejectDrive(0, { clearStored: false });
@@ -2087,14 +2125,18 @@ async function iplBoot(options = {}) {
     }
     Module._emu_disk_clear_dirty(drive);
   }
-  const requestedBootMode = Number(bootModeEl.value);
+  const requestedBootMode = MzHardware.bootMode(hardwarePanel.selected.id,bootModeEl.value);
   // The bundled disk belongs only to the launch initiated by a game
   // convenience button. Any later front-panel IPL starts from normal media
   // state, including another IPL in MZ-2500 mode.
   if (isBundledGame(0) && !options.allowBundledGame) {
     ejectDrive(0, { clearStored: false });
   }
-  applyHwOptionsToMachine();
+  const program=options.hardwarePreset || (playingVesperbane()?"VESPERBANE":playingTide()?"TIDE SHIFT":playingKitsune()?"KITSUNE":"");
+  if(!applyHwOptionsToMachine(program)){
+    stopAtIplPrompt("UNSUPPORTED MODEL - PALETTE BOARD REQUIRED");
+    return false;
+  }
   Module._emu_set_boot_mode(requestedBootMode);
   const hasIpl = Module._emu_has_ipl() !== 0;
   const hasKanji = Module._emu_has_kanji() !== 0;
@@ -2136,9 +2178,10 @@ async function iplBoot(options = {}) {
   // Floppy-less boot is allowed when a SASI disk is mounted: the dummy IPL
   // falls back to the EH-SASI partition table and boots the priority
   // partition natively (no option ROM needed).
-  const sasiPresent = Module._emu_sasi_loaded() !== 0;
+  const sasiPresent = !!(activeHardware.mask&MzHardware.SASI) && Module._emu_sasi_loaded() !== 0;
   if (!drives[0] && !wantRealIpl && !sasiPresent) {
-    stopAtIplPrompt("READY - NO DISK (INSERT D88, THEN PRESS IPL)");
+    stopAtIplPrompt(Module._emu_sasi_loaded() ? "HDD OFF - ENABLE MZ-1E30 AND PRESS IPL" :
+                    "READY - NO DISK (INSERT D88, THEN PRESS IPL)");
     return false;
   }
   const ok = wantRealIpl ? Module._emu_boot_real_ipl()
@@ -2193,7 +2236,7 @@ async function bootFromFile(name, bytes, opts) {
   await flushDiskPersist(0);
   if (volumes.length > 1) await flushDiskPersist(1);
   const origin = (opts && opts.origin) || DRIVE_ORIGIN_USER;
-  drives[0] = { name, volumes, current: 0, origin };
+  drives[0] = { name, volumes, current: 0, origin, cursorKeys: opts?.cursorKeys === true };
   if (volumes.length > 1) drives[1] = { name, volumes, current: 1, origin };
   if (!opts || !opts.noSave) {
     saveDriveToStore(0, name, bytes, 0);
@@ -2242,7 +2285,7 @@ async function powerOn() {
       encodeURIComponent(window.BUILD_ID || "dev"),
   });
   Module._emu_init(audioCtx.sampleRate);
-  Module._emu_set_boot_mode(Number(bootModeEl.value));
+  Module._emu_set_boot_mode(MzHardware.bootMode(hardwarePanel.selected.id,bootModeEl.value));
   sioAppliedModem = [null, null];
   syncSioModemInputs();
   updateSioUi();
@@ -2264,7 +2307,7 @@ async function powerOn() {
       };
     }
   }
-  if (cmtMedia && cmtMedia.inserted && !mountCmtMedia())
+  if (activeHardware.id!=="2520" && cmtMedia && cmtMedia.inserted && !mountCmtMedia())
     statusEl.textContent = "CMT: STORED TAPE IMAGE IS INVALID";
   refreshCmtUi();
   if (!sasiMedia) {
@@ -2327,8 +2370,12 @@ function ensurePowerOn() {
   return powerOnPromise;
 }
 
-function launchGame(button, title, disk) {
+function launchGame(button, title, disk, {cursorKeys=false}={}) {
   if (gameLaunchPromise) return gameLaunchPromise;
+  if(!MzHardware.launch(hardwarePanel.selected,title)){
+    statusEl.textContent="UNSUPPORTED MODEL - PALETTE BOARD REQUIRED";
+    return Promise.resolve(false);
+  }
   nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
   button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
@@ -2342,7 +2389,7 @@ function launchGame(button, title, disk) {
     const resp = await fetch(disk + "?v=" + v);
     if (!resp.ok) throw new Error(`Game disk fetch failed: ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
-    if (Number(bootModeEl.value) !== 0) {
+    if (Number(bootModeEl.value) !== 0 || !MzHardware.launch(hardwarePanel.selected,title)) {
       statusEl.textContent = "GAME LAUNCH CANCELLED - MODE CHANGED";
       return;
     }
@@ -2351,6 +2398,7 @@ function launchGame(button, title, disk) {
       forceDummyIpl: true,
       allowBundledGame: true,
       origin: DRIVE_ORIGIN_GAME,
+      cursorKeys,
     });
   })()
     .catch((error) => {
@@ -2361,6 +2409,7 @@ function launchGame(button, title, disk) {
       nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
       button.removeAttribute("aria-busy");
       gameLaunchPromise = null;
+      refreshHardwareControls();
     });
   return gameLaunchPromise;
 }
@@ -2407,14 +2456,8 @@ function launchCpmHdd() {
     await ensurePowerOn();
     if (!Module) return;
     Module._emu_set_boot_mode(0);
-    // CP/M drives by board: C:/D: need the SASI interface, E: the EMM.
-    for (const id of ["hw-sasi", "hw-emm"]) {
-      const el = document.getElementById(id);
-      if (!el.checked) {
-        el.checked = true;
-        el.dispatchEvent(new Event("change"));
-      }
-    }
+    // Reserve SASI and EMM only at the actual IPL, after both dialogs
+    // and the media checks have succeeded. Keep saved preferences intact.
     // The SASI slot is single: ask before replacing a foreign image, and
     // reuse a stored CP/M disk so the user's files survive relaunches.
     if (sasiMedia && sasiMedia.name !== CPM_HDD_NAME) {
@@ -2477,7 +2520,7 @@ function launchCpmHdd() {
     // (the browser-stored copy is kept and comes back on the next reload).
     if (drives[0]) ejectDrive(0, { clearStored: false });
     statusEl.textContent = "BOOTING CP/M...";
-    await iplBoot({ forceDummyIpl: true });
+    await iplBoot({ forceDummyIpl: true, hardwarePreset: "CP/M" });
   })()
     .catch((error) => {
       console.error("CP/M launch failed", error);
@@ -2487,6 +2530,7 @@ function launchCpmHdd() {
       nekoDemoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
       cpmHddBtn.removeAttribute("aria-busy");
       cpmHddPromise = null;
+      refreshHardwareControls();
     });
   return cpmHddPromise;
 }
@@ -2613,18 +2657,19 @@ function tenkeyWanted(diagonal) {
 }
 
 function applyArrows() {
-  // The bundled games need separate 2/4/6/8 presses. Keep that override
-  // local to their disk, independent of the user's saved T.KEY preference.
+  // A game may scan the cursor row or separate 2/4/6/8 keys. Keep
+  // that choice local to FD1, independent of the saved T.KEY setting.
   const game = isBundledGame(0);
+  const cursorKeys = game && drives[0].cursorKeys;
   const arrows = keySources.arrows;
   arrows.clear();
-  if (game || keyOpt["key-tenkey"]) {
+  if (game ? !cursorKeys : keyOpt["key-tenkey"]) {
     for (const digit of tenkeyWanted(!game && keyOpt["key-diag"])) {
       const pos = KEYMAP.get("Numpad" + digit);
       arrows.set(cellId(pos), pos);
     }
   }
-  if (!game && (!keyOpt["key-tenkey"] || keyOpt["key-both"])) {
+  if (game ? cursorKeys : !keyOpt["key-tenkey"] || keyOpt["key-both"]) {
     for (const [code, dir] of Object.entries(CURSOR_DIR)) {
       if (!cursorHeld[dir]) continue;
       const pos = KEYMAP.get(code);

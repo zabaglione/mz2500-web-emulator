@@ -1528,3 +1528,79 @@ h1 .build { color: #747a7c; font-size: 11px; font-weight: normal; letter-spacing
 .graph-glyph { display: block; width: 72%; height: 68%; max-height: 24px; margin: auto; pointer-events: none; }
 #mobile-controls #mobile-keys .no-character, .vk.no-character { color: #ffffff55; }
 #mobile-controls #mobile-keys .no-character.pressed, .vk.no-character.down { color: #0008; }
+
+/* The same expansion rack is docked on desktop and opened as a sheet
+   on touch displays. Keep live, pending and virtual setups distinct. */
+#hw-badge, #hw-audio, #hw-disk {
+  color: #a4d6be; font: 600 10px ui-monospace, monospace; float: right;
+  letter-spacing: .25px; line-height: 16px;
+}
+#hw-audio, #hw-disk { color: #c5ac7b; }
+#hw-badge.hw-warn, #hw-slots.full { color: #f4c675; }
+.hw-panel {
+  margin-top: 10px; color: #bec7c9;
+  font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.hw-pick, .hw-group { display: flex; gap: 8px; align-items: center; }
+.hw-pick label, .hw-group strong {
+  color: #d7bf8b; font-size: 10px; font-weight: 650;
+  text-transform: uppercase; letter-spacing: 1.2px;
+}
+.hw-pick select, .hw-pick button, #hw-dialog button {
+  padding: 6px 7px; background: #242a2e; color: #f0f3f1;
+  border: 1px solid #525c5e; border-radius: 4px; cursor: pointer;
+}
+.hw-pick select { flex: 1; min-width: 0; font-weight: 600; }
+.hw-pick button { color: #dddfdd; font-size: 11px; }
+.hw-panel p { font-size: 11px; color: #aebabc; }
+.hw-group { margin: 14px 0 5px; justify-content: space-between; }
+.hw-group span { color: #c7d3d8; font: 11px ui-monospace, monospace; }
+#hw-internal, #hw-boards {
+  padding: 0 8px; border-radius: 5px;
+  background: linear-gradient(#22282b, #1d2225); border: 1px solid #373f42;
+}
+.hw-panel > div > label:not([for]) {
+  display: grid; grid-template-columns: auto auto 1fr; column-gap: 8px;
+  align-items: center; padding: 7px 0; cursor: pointer; color: #d6dcdd;
+}
+.hw-panel label + label { border-top: 1px solid #333b3d; }
+.hw-panel label input { grid-row: 1 / 3; margin: 0; accent-color: #92d7b8; height: 15px; width: 15px; }
+.hw-panel label span { justify-self: end; color: #b0babc; font-size: 11px; }
+.hw-panel label small { grid-column: 2 / -1; font-size: 10px; color: #a8b4b7; }
+.hw-panel .fitted span { color: #91d5b8; }
+.hw-panel .locked span { color: #f1c27d; }
+.hw-panel .locked b { color: #aab1b4; }
+.hw-panel label:has(:disabled) { cursor: default; }
+.hw-panel label:not(:has(:disabled)):hover b { color: white; text-decoration: underline; }
+#hw-virtual, #hw-status {
+  padding: 7px 8px; margin-top: 8px; font-size: 11px;
+  border-left: 2px solid #769989; background: #1e2a28; color: #ccdcd4;
+}
+#hw-status { display: block; margin-bottom: 9px; white-space: pre-line; }
+#hw-virtual, #hw-status.pending { color: #f5d69f; background: #322921; border-color: #dcac5b; }
+#hw-caution { color: #d0b990; }
+#hw-dialog {
+  width: min(96vw, 372px); max-height: 92dvh; color: var(--text); background: var(--bg);
+  border: 1px solid #586163; border-radius: 10px; padding: 14px; overscroll-behavior: contain;
+}
+#hw-dialog::backdrop { background: #020606bd; }
+#hw-dialog form { float: right; }
+#hw-dialog summary { line-height: 32px; font-size: 12px; }
+#hw-dialog #hw-badge { display: none; }
+#hw-dialog .hw-pick select, #hw-dialog button { font-size: 14px; min-height: 36px; }
+#hw-dialog .hw-panel p { margin: 7px 0; }
+#hw-dialog .hw-panel label small { font-size: 11px; }
+#hw-dialog input { width: 18px; height: 18px; }
+#hw-mobile {
+  background: #eae5da; border: 1px solid #908f88; color: #262b2e;
+  cursor: pointer; white-space: nowrap; font: 700 clamp(10px, 3.2vw, 13px) ui-monospace, monospace;
+  border-radius: 4px; padding: 2px 5px; height: 92%; touch-action: manipulation;
+}
+#hw-mobile.hw-warn { color: #fff1cd; background: #694522; }
+#cmt-deck.hw-absent { position: relative; }
+#cmt-deck.hw-absent::after {
+  content: "MZ-2520     /     NO TAPE DECK";
+  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+  background: #25292b; border-radius: 4px; color: #a6afb1; letter-spacing: 2px; font-size: 11px;
+}
+.panel-toggle.game-launch:disabled, #mobile-controls [data-launch]:disabled { opacity: .48; }

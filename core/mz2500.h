@@ -721,11 +721,11 @@ private:
     void seed_raster_lines();
     int raster_write_start_line() const;
 
-    // Z80B SIO. Channel A is the 9-pin RS-232C port; channel B is the
-    // 25-pin port or the mouse selected by OPN port A bit3.
+    // Z80B SIO. Channel A uses the 25-pin RS-232C connector (READYA,
+    // CIA, CDA). Channel B uses the 9-pin connector (CDB) or the mouse.
     Z80Sio sio_;
     Mouse mouse_;
-    // The mouse shares channel B with the 25-pin RS-232C port; OPN port A
+    // The mouse shares channel B with the 9-pin RS-232C port; OPN port A
     // bit3 is the switch (Oh!MZ p299). With the switch open the line is
     // empty, which is what an unplugged port looks like.
     bool mouse_connected() const {

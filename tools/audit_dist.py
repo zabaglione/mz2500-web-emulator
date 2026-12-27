@@ -28,7 +28,7 @@ REPO = HERE.parent
 ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "roms" / "mz2500"]
 
 EXPECTED = {
-    "index.html", "style.css", "emulator.js", "audio-worklet.js",
+    "index.html", "style.css", "hardware.js", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
     "neko_can_run_demo.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
@@ -60,7 +60,7 @@ def main() -> None:
     print("VESPERBANE V1.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
     print("KITSUNE provenance OK (BOOTH release SHA-256)")
-    for test in ("cpm-system.test.cjs", "cpm-launch.test.cjs"):
+    for test in ("hardware.test.cjs", "cpm-system.test.cjs", "cpm-launch.test.cjs"):
         subprocess.run(["node", str(HERE / "web" / test)], check=True)
 
     rom_dir = next((d for d in ROM_DIR_CANDIDATES if d.is_dir()), None)

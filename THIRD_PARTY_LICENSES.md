@@ -45,7 +45,9 @@ THE SOFTWARE.
 - Commit: `81aec25ccbb98f4873a255f7551ac4dadac59b4a`
 - 使用ファイル: `ymfm.h`, `ymfm_fm.h/.ipp`, `ymfm_opn.h/.cpp`, `ymfm_ssg.h/.cpp`,
   `ymfm_adpcm.h/.cpp`, `ymfm_opl.h/.cpp`, `ymfm_pcm.h/.cpp`
-  （YM2203 = `ymfm::ym2203`、Y8950 = `ymfm::y8950` とそのビルド依存のみ）。改変なし。
+  （YM2203 = `ymfm::ym2203`、Y8950 = `ymfm::y8950` とそのビルド依存のみ）。
+- **ローカル改変あり** Y8950のADPCM-DATAを読み取るレジスタ番号を09hから0Fhに修正。
+  [Y8950 Application Manual](https://map.grauw.nl/resources/sound/yamaha_y8950.pdf#page=22) の3-1-11を参照。
 
 License text: `vendor/ymfm/LICENSE`
 

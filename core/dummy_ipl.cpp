@@ -242,7 +242,7 @@ bool Mz2500::boot_from_disk() {
 }
 
 bool Mz2500::boot_from_sasi_hdd() {
-    if (!sasi_.loaded() || sasi_.block_size() != 256) return false;
+    if (!sasi_present_ || !sasi_.loaded() || sasi_.block_size() != 256) return false;
     const std::vector<uint8_t>& image = sasi_.image();
     auto block = [&](uint32_t lba) -> const uint8_t* {
         const size_t offset = size_t(lba) * 256;

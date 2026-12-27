@@ -25,7 +25,8 @@ async function scenario(kind, consent=true) {
     flushSasiPersist:async()=>{},fetchCpmHddImage:async()=>bundled.slice(),
     fetchCpmSystemManifest:async()=>kind==='bad'?{...manifest,hddSha256:'0'.repeat(64)}:manifest,
     mountSasiMedia:()=>{mounted=ctx.sasiMedia.bytes;return true;},
-    drives:[],iplBoot:async()=>{boots++;}};
+    drives:[],iplBoot:async opts=>{assert.equal(opts.hardwarePreset,'CP/M');boots++;},
+    refreshHardwareControls(){}};
   vm.createContext(ctx);vm.runInContext(launch,ctx);await ctx.launchCpmHdd();
   for(const button of [ctx.nekoDemoBtn,ctx.kitsuneBtn,ctx.vesperBtn,ctx.tideBtn,ctx.cpmHddBtn]) assert.equal(button.disabled,false);
   if(kind==='bad'){assert.equal(boots,0);assert.equal(ctx.statusEl.textContent,'CP/M LAUNCH FAILED');}

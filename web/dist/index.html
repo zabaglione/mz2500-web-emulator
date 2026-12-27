@@ -12,11 +12,11 @@
 <meta property="og:description" content="標準形式と特殊フォーマットのD88をブラウザ内に保存して使えるMZ-2500エミュレータ。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2216%22 fill=%22%23101214%22/><path fill=%22%23d3b25c%22 d=%22M15 75V25h15l20 25 20-25h15v50H70V48L50 72 30 48v27z%22/></svg>">
-<link rel="stylesheet" href="style.css?v=20261227025540">
+<link rel="stylesheet" href="style.css?v=20261227114538">
 </head>
 <body>
 <main>
-  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20261227025540</span></h1>
+  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20261227114538</span></h1>
   <div id="layout">
   <aside id="left-pane">
   <details id="help-config" class="help-menu">
@@ -69,18 +69,26 @@
     </details>
   </details>
   <details id="hw-config">
-    <summary>ハードウェア構成（拡張ボード）</summary>
-    <p class="fine">実機のオプションボード相当。変更は保存され、RAM/GRAMはIPL後に反映されます。
-      KITSUNEボタンからの起動時は増設ビデオRAMとMZ-1M10が一時的に有効になります。</p>
-    <label class="fine"><input type="checkbox" id="hw-expram" checked> 拡張RAM（128KB→256KB、バンク10h-1Fh）</label><br>
-    <label class="fine"><input type="checkbox" id="hw-expgram" checked> 増設ビデオRAM MZ-1R27（GRAM 64KB→128KB、バンク28h-2Fh。640×400 16色に必要）</label><br>
-    <label class="fine"><input type="checkbox" id="hw-mz1m10" checked> MZ-1M10（4096色パレットボード、ポートAEh）</label><br>
-    <label class="fine"><input type="checkbox" id="hw-adpcm" checked> MZ-1E35（ADPCMボード Y8950、ポート98h/99h）</label><br>
-    <label class="fine"><input type="checkbox" id="hw-emm" checked> MZ-1R37 (640 KB EMM, ports ACh/ADh)</label><br>
-    <label class="fine"><input type="checkbox" id="hw-sasi" checked> MZ-1E30 (SASI I/F, ports A4h/A5h and A8h/A9h)</label>
+    <summary>ハードウェア構成 <span id="hw-badge"></span></summary>
+    <div class="hw-panel">
+      <output id="hw-status" role="status" aria-live="polite"></output>
+      <div class="hw-pick">
+        <label id="hw-choice" for="hw-model">MODEL</label>
+        <select id="hw-model" aria-describedby="hw-spec"></select>
+        <button type="button" id="hw-stock">Stock</button>
+      </div>
+      <p id="hw-spec"></p>
+      <div id="hw-virtual" hidden>Web Emulator only · 3 virtual slots<br>The MZ-1U09 has two physical slots.</div>
+      <div class="hw-group"><strong>Internal</strong><span id="hw-memory"></span></div>
+      <div id="hw-internal"></div>
+      <div class="hw-group"><strong id="hw-unit">MZ-1U09</strong><span id="hw-slots"></span></div>
+      <div id="hw-boards"></div>
+      <p id="hw-reason"></p>
+      <p id="hw-caution" hidden>MZ-1E35 is an MZ-2800 option. Operation and sample RAM size on the MZ-2500 are unverified.</p>
+    </div>
   </details>
   <details id="adpcm-config">
-    <summary>MZ-1E35 (Y8950)</summary>
+    <summary>MZ-1E35 (Y8950) <span id="hw-audio"></span></summary>
     <p class="fine">The original board RAM population and the four GPIO function bits are
       not documented. RAM size is selectable; 32 KB remains the compatibility default.
       GPIO is exposed as raw Y8950 pins without inventing a LINE/MIC bit assignment.</p>
@@ -141,8 +149,8 @@
       Web Serial. Channel B is unavailable while the MZ-1X10 mouse switch is active.</p>
     <div class="sio-row">
       <label>Channel <select id="sio-channel">
-        <option value="0">A (9-pin)</option>
-        <option value="1">B (25-pin / mouse)</option>
+        <option value="0">A (25-pin)</option>
+        <option value="1">B (9-pin / mouse)</option>
       </select></label>
       <label>Mode <select id="sio-transport">
         <option value="terminal">Terminal</option>
@@ -174,7 +182,7 @@
       Cキーを押します。読み込み済みなら再挿入で先頭へ戻せます。再生はIPLが開始します。</p>
   </details>
   <details id="sasi-config">
-    <summary>SASI hard disk (MZ-1E30)</summary>
+    <summary>SASI hard disk (MZ-1E30) <span id="hw-disk"></span></summary>
     <p class="fine">Mount a raw HDF image. The target implements SASI bus phases,
       automatic A4h ACK handshakes, six-byte commands, read/write/format, sense,
       and the optional A8h/A9h BIOS ROM window. Images stay in this browser.</p>
@@ -183,7 +191,7 @@
       パーティション表を内蔵IPLが直接読むため、ROM不要）。イメージ単体は
       <a href="https://github.com/zabaglione/cpm-mz2500" target="_blank"
       rel="noopener">cpm-mz2500</a> で配布しています。</p>
-    <p class="fine"><a href="mz2500-migration-kit.zip?v=20261227025540" download>
+    <p class="fine"><a href="mz2500-migration-kit.zip?v=20261227114538" download>
       CP/M 3 移行キット / Migration kit (ZIP)</a><br>
       起動FD・MIGRATE・FORMAT・操作手順を同梱。ZIP内のcpm_migrate.d88をFDD Aへ読み込み、
       2500モードでIPLから起動してください。 / Includes the boot FD, MIGRATE, FORMAT and instructions.
@@ -271,7 +279,7 @@
     <span><i class="lamp"></i>FD2</span>
     <span><i class="lamp"></i>HD1</span>
     <button id="pad-swap" type="button" aria-label="Swap A and B" aria-pressed="false">A ⇄ B</button>
-    <strong>MZ-2500</strong>
+    <button type="button" id="hw-mobile" aria-label="Hardware configuration" aria-haspopup="dialog">MZ-2500</button>
   </div>
   <section id="mobile-controls" class="mobile" aria-label="Touch controls">
     <div class="launch-row">
@@ -619,9 +627,13 @@
   </aside>
   </div>
 </main>
-<script>window.BUILD_ID = "20261227025540";</script>
-<script src="mz2500w.js?v=20261227025540"></script>
-<script src="cpm-system.js?v=20261227025540"></script>
-<script src="emulator.js?v=20261227025540"></script>
+<dialog id="hw-dialog" aria-label="Hardware configuration">
+  <form method="dialog"><button type="submit" autofocus>Done</button></form>
+</dialog>
+<script>window.BUILD_ID = "20261227114538";</script>
+<script src="hardware.js?v=20261227114538"></script>
+<script src="mz2500w.js?v=20261227114538"></script>
+<script src="cpm-system.js?v=20261227114538"></script>
+<script src="emulator.js?v=20261227114538"></script>
 </body>
 </html>

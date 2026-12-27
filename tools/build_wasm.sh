@@ -12,7 +12,7 @@ cmake --build build/wasm -j
 
 mkdir -p web/dist
 cp build/wasm/mz2500w.js build/wasm/mz2500w.wasm web/dist/
-cp web/index.html web/emulator.js web/audio-worklet.js web/style.css \
+cp web/index.html web/hardware.js web/emulator.js web/audio-worklet.js web/style.css \
    web/cpm-system.js web/cpm-system.json web/dist/
 # cache busting: stamp every asset URL so browsers can never mix versions
 BUILD_ID="$(date +%Y%m%d%H%M%S)"
