@@ -78,11 +78,11 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     console.log('Map and stage 1: Space, simultaneous arrows, Z charge/release, keypad');
     // A user's disk may even have the same filename. Origin, not name, controls persistence.
     await page.setInputFiles('#file0',{name:'KITSUNE.d88',mimeType:'application/octet-stream',
-      buffer:fs.readFileSync(path.join(__dirname,'../web/dist/neko_can_run_demo.d88'))});
+      buffer:fs.readFileSync(path.join(__dirname,'../web/dist/neko_can_run.d88'))});
     await page.waitForFunction(async () => (await loadDriveFromStore(0))?.name==='KITSUNE.d88');
     const stored = () => page.evaluate(async () => CpmSystem.sha256Hex((await loadDriveFromStore(0)).buffer));
     const original = await stored();
-    for(const id of ['neko-demo-btn','kitsune-btn']) {
+    for(const id of ['neko-btn','kitsune-btn']) {
       await page.click('#'+id);
       await page.waitForFunction(id => !document.getElementById(id).disabled && isBundledGame(0) &&
         playingKitsune()===(id==='kitsune-btn'),id);

@@ -12,11 +12,11 @@
 <meta property="og:description" content="標準形式と特殊フォーマットのD88をブラウザ内に保存して使えるMZ-2500エミュレータ。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2216%22 fill=%22%23101214%22/><path fill=%22%23d3b25c%22 d=%22M15 75V25h15l20 25 20-25h15v50H70V48L50 72 30 48v27z%22/></svg>">
-<link rel="stylesheet" href="style.css?v=20261227114538">
+<link rel="stylesheet" href="style.css?v=20261227171847">
 </head>
 <body>
 <main>
-  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20261227114538</span></h1>
+  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20261227171847</span></h1>
   <div id="layout">
   <aside id="left-pane">
   <details id="help-config" class="help-menu">
@@ -32,17 +32,18 @@
         Z で狐火を撃ち、長押しして星が出たら離すと貫通弾になります。分岐は上下で選びます。</p>
       <p class="fine">方向はテンキー 2・4・6・8 または矢印キー。ゲームパッドはトリガ1でジャンプ、トリガ2で狐火。
         <a href="https://zabaglione.booth.pm/items/9366899" target="_blank" rel="noopener">BOOTHでD88と図解マニュアルを無料配布中</a>。</p>
-      <p>画面下の <strong>NEKO</strong> を押すと、MODEを2500へ切り替えて
-        同梱の NEKO CAN RUN デモ版を起動します。</p>
-      <p>SPACE = 決定 / ジャンプ ・ カーソルキー = 移動 ・ Z = ダッシュ<br>
-        ゲームパッド: A / × = トリガ1 ・ B / ○ = トリガ2 ・ 十字キーまたは左スティック = 移動
-        （割り当ては「ゲームパッドのボタン割り当て」で変更できます）</p>
-      <p class="fine">NEKO CAN RUN の初期設定はトリガ2 = ジャンプ、トリガ1 = ダッシュです。
-        タイトル画面の CONFIG で入れ替えられます。</p>
-      <p>同梱の <strong>NEKO CAN RUN デモ版</strong>（WORLD 1）は動作検証を兼ねたサンプルです。
-        デモ版・製品版（有償・全4ワールド）は
-        <a href="https://zabaglione.booth.pm/items/8672891" target="_blank" rel="noopener">BOOTH（ザバイオーネ研究室）</a>
-        にて配布中。</p>
+      <p><strong>NEKO CAN RUN 2.0.0</strong> は全4ワールド・28ステージを無料で遊べます。
+        画面下の <strong>NEKO</strong> を押すと、ROMなしで起動します。
+        起動中だけRAM 256KB、VRAM 128KB、MZ-1M10を有効にします。実機では24kHz表示を使用してください。
+        MZ-2520では起動できません。</p>
+      <p>矢印キーで移動、Spaceで決定・ジャンプ、Zを押しながら移動するとダッシュします。
+        ゲームパッドはトリガ2でジャンプ、トリガ1でダッシュ。タイトルのCONFIGで入れ替えられます。</p>
+      <p><strong>ワールドスキップ</strong>　タイトルかマップでキーボード上段の <strong>1〜4</strong> を押すと、
+        好きなワールドに移動できます。マップでは <strong>W</strong> で次のワールドへ進み、4の次は1に戻ります。
+        どちらも移動先のクリア記録をリセットし、全7ステージへの道が開きます。
+        マップで <strong>M</strong> を押すと中ボス戦、<strong>B</strong> を押すと城のボス戦に直行します。</p>
+      <p class="fine">スマートフォンでは KEYBOARD から数字や英字を入力できます。
+        <a href="https://zabaglione.booth.pm/items/8672891" target="_blank" rel="noopener">BOOTHでD88と図解マニュアルを無料配布中</a>。</p>
     </details>
     <details class="help-topic">
       <summary>使い方</summary>
@@ -191,7 +192,7 @@
       パーティション表を内蔵IPLが直接読むため、ROM不要）。イメージ単体は
       <a href="https://github.com/zabaglione/cpm-mz2500" target="_blank"
       rel="noopener">cpm-mz2500</a> で配布しています。</p>
-    <p class="fine"><a href="mz2500-migration-kit.zip?v=20261227114538" download>
+    <p class="fine"><a href="mz2500-migration-kit.zip?v=20261227171847" download>
       CP/M 3 移行キット / Migration kit (ZIP)</a><br>
       起動FD・MIGRATE・FORMAT・操作手順を同梱。ZIP内のcpm_migrate.d88をFDD Aへ読み込み、
       2500モードでIPLから起動してください。 / Includes the boot FD, MIGRATE, FORMAT and instructions.
@@ -286,7 +287,7 @@
       <button data-launch="vesperbane-btn" aria-label="Launch VESPERBANE">VESPER</button>
       <button data-launch="kitsune-btn">KITSUNE</button>
       <button data-launch="tide-btn">TIDE SHIFT</button>
-      <button data-launch="neko-demo-btn">NEKO CAN RUN</button>
+      <button data-launch="neko-btn">NEKO CAN RUN</button>
       <button data-mode="disk">BASIC / FD</button>
     </div>
     <div class="mode-row">
@@ -493,9 +494,9 @@
           aria-label="Master volume">
       </label>
       <div class="panel-toggles">
-        <button id="neko-demo-btn" class="panel-toggle game-launch" type="button"
-          aria-label="Launch NEKO CAN RUN demo"
-          data-tooltip="2500モードへ切り替え、NEKO CAN RUNデモを起動する">
+        <button id="neko-btn" class="panel-toggle game-launch" type="button"
+          aria-label="Launch NEKO CAN RUN"
+          data-tooltip="NEKO CAN RUN 全28ステージを起動。タイトルで1〜4、マップでWを押すとワールドを移動">
           <svg class="game-launch-icon" viewBox="0 0 32 24" aria-hidden="true">
             <path d="M9 6h14c3 0 5 2 6 5l1 5c1 3-1 5-3 5-2 0-3-1-5-4H10c-2 3-3 4-5 4-2 0-4-2-3-5l1-5c1-3 3-5 6-5Z"/>
             <path d="M9 10v6m-3-3h6"/><circle cx="22" cy="12" r="1"/><circle cx="25" cy="15" r="1"/>
@@ -630,10 +631,10 @@
 <dialog id="hw-dialog" aria-label="Hardware configuration">
   <form method="dialog"><button type="submit" autofocus>Done</button></form>
 </dialog>
-<script>window.BUILD_ID = "20261227114538";</script>
-<script src="hardware.js?v=20261227114538"></script>
-<script src="mz2500w.js?v=20261227114538"></script>
-<script src="cpm-system.js?v=20261227114538"></script>
-<script src="emulator.js?v=20261227114538"></script>
+<script>window.BUILD_ID = "20261227171847";</script>
+<script src="hardware.js?v=20261227171847"></script>
+<script src="mz2500w.js?v=20261227171847"></script>
+<script src="cpm-system.js?v=20261227171847"></script>
+<script src="emulator.js?v=20261227171847"></script>
 </body>
 </html>

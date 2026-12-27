@@ -18,19 +18,8 @@ cp web/index.html web/hardware.js web/emulator.js web/audio-worklet.js web/style
 BUILD_ID="$(date +%Y%m%d%H%M%S)"
 sed -i '' "s/__BUILD__/${BUILD_ID}/g" web/dist/index.html
 echo "build id: ${BUILD_ID}"
-# bundled disk = the free NEKO CAN RUN demo (W1 only). Always rebuild it when
-# the game tree is present. A standalone public checkout uses its committed,
-# audited dist copy so an ignored build cache can never replace the release.
-# The full game is never bundled; it ships separately (BOOTH).
-if [ -f ../games/neko_can_run/tools/make_d88.py ]; then
-    python3 ../games/neko_can_run/tools/make_d88.py --demo --output build/neko_can_run_demo.d88
-elif [ -f web/dist/neko_can_run_demo.d88 ]; then
-    cp web/dist/neko_can_run_demo.d88 build/neko_can_run_demo.d88
-else
-    echo "no demo disk available"; exit 1
-fi
-rm -f web/dist/neko_can_run.d88
-cp build/neko_can_run_demo.d88 web/dist/
+# Use the same verified full disk as the free BOOTH download.
+python3 tools/neko_disk.py
 # The full KITSUNE game is free. Distribute only the pinned release disk.
 python3 tools/kitsune_disk.py
 # Standalone checkouts already include the pinned disk.

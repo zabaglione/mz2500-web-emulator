@@ -6,7 +6,7 @@ complaint:
   1. Only the expected file set (our code, wasm, the self-made game D88).
   2. No byte runs from the real MZ-2500 ROMs (when roms/mz2500 is present
      locally, scan every dist file for 32-byte windows sampled from each ROM).
-  3. The NEKO demo matches its build and KITSUNE matches the free release.
+  3. NEKO CAN RUN and KITSUNE match the free releases.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 import kitsune_disk
+import neko_disk
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 DIST = HERE / "web" / "dist"
@@ -30,7 +31,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "hardware.js", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run_demo.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
+    "neko_can_run.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -58,6 +59,8 @@ def main() -> None:
     if hashlib.sha256((DIST / "VESPERBANE.d88").read_bytes()).hexdigest() != "af4d989c8451092754d1d0ce4ddcfd4dbe861003e30b6bf30b92e259c36e80b6":
         sys.exit("Unexpected VESPERBANE disk")
     print("VESPERBANE V1.0.0 SHA-256 OK")
+    neko_disk.verify(neko_disk.DISK.read_bytes())
+    print("NEKO CAN RUN 2.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
     print("KITSUNE provenance OK (BOOTH release SHA-256)")
     for test in ("hardware.test.cjs", "cpm-system.test.cjs", "cpm-launch.test.cjs"):
@@ -93,12 +96,13 @@ def main() -> None:
     make_d88 = REPO / "games/neko_can_run/tools/make_d88.py"
     if make_d88.is_file():
         rebuilt = HERE / "build" / "audit_rebuild.d88"
+        rebuilt.parent.mkdir(exist_ok=True)
         subprocess.run(
-            [sys.executable, str(make_d88), "--demo", "--output", str(rebuilt)],
+            [sys.executable, str(make_d88), "--output", str(rebuilt)],
             check=True, capture_output=True)
-        if rebuilt.read_bytes() != (DIST / "neko_can_run_demo.d88").read_bytes():
-            fail("dist demo D88 does not match a fresh --demo build from sources")
-        print("d88 provenance OK (bit-identical --demo rebuild from repo sources)")
+        if rebuilt.read_bytes() != (DIST / "neko_can_run.d88").read_bytes():
+            fail("dist NEKO CAN RUN D88 does not match a fresh full build from sources")
+        print("d88 provenance OK (bit-identical full rebuild from repo sources)")
     else:
         print("d88 provenance SKIPPED (game sources not present; standalone checkout)")
 

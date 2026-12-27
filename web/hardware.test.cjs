@@ -28,14 +28,14 @@ for(const m of h.models){
       const locked=h.restriction(m,state.mask,o);
       assert.equal(toggle.mask,locked?state.mask:state.mask^o.bit);
     }
-    for(const prog of ["","KITSUNE","TIDE SHIFT","VESPERBANE","CP/M"]){
+    for(const prog of ["","NEKO CAN RUN","KITSUNE","TIDE SHIFT","VESPERBANE","CP/M"]){
       const boot=h.launch(state,prog);
-      if(m.id==="2520" && ["KITSUNE","TIDE SHIFT","VESPERBANE"].includes(prog)){
+      if(m.id==="2520" && ["NEKO CAN RUN","KITSUNE","TIDE SHIFT","VESPERBANE"].includes(prog)){
         assert.equal(boot,null);continue;
       }
       check(boot);
       if(prog==="CP/M")assert.equal(boot.mask&48,48);
-      if(prog==="TIDE SHIFT" || prog==="VESPERBANE")assert.equal(boot.mask&7,7);
+      if(prog==="NEKO CAN RUN" || prog==="TIDE SHIFT" || prog==="VESPERBANE")assert.equal(boot.mask&7,7);
       if(prog==="KITSUNE")assert.equal(boot.mask&6,6);
       if(!prog)assert.deepEqual(boot,state);
       if(m.virtual && state.mask===63)assert.equal(boot.mask,63);
@@ -68,4 +68,4 @@ const copy=h.preferences(storage);
 assert.equal(copy.id,"web");
 assert.deepEqual(copy.masks,{"2520":43,"2531":3,web:63});
 assert.equal(memory.get("mzw_hw_expgram"),"0");
-console.log("PASS hardware profiles: 320 inputs, 1920 edits, 1600 boots, slot and port limits, legacy storage");
+console.log("PASS hardware profiles: 320 inputs, 1920 edits, 1920 boots, slot and port limits, legacy storage");

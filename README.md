@@ -33,7 +33,7 @@ IPLPROブート実装で起動できます。可変レコードや独自IPLを�
   斜め移動と複数ボタンの同時押しが可能です。キーボードの設定には影響しません。
   アクセスランプ横の **A ⇄ B** で左右を入れ替え、配置をブラウザに保存します。
   パッド操作中は切り替えできません。物理ゲームパッドの設定は変わりません。
-  **KITSUNE** はAでジャンプ、Bで狐火。**NEKO CAN RUN** デモ版の初期設定は
+  **KITSUNE** はAでジャンプ、Bで狐火。**NEKO CAN RUN** の初期設定は
   Aでダッシュ、Bで決定・ジャンプです。マップでは右に進み、ステージのマスでBを押します。
 - **BASIC / FD** で手元の `ipl.rom` と `kanji.rom` を登録し、**D88 + BOOT** から
   BASIC-M25のD88を選びます。ROMとディスクはブラウザ内に保存されます。
@@ -79,7 +79,7 @@ IPLPROブート実装で起動できます。可変レコードや独自IPLを�
 - 実機の機種設定ではMZ-1U09の汎用枠を **2本** とし、ADPCM（MZ-1E35、98h/99h）、EMM（MZ-1R37、ACh/ADh）、HDD（MZ-1E30、A4h/A5h・A8h/A9h）から最大2枚を選べます。満杯のときは1枚外してから入れ替えてください。3枚のポートは重なりません。仮想設定でも使用ポートが重なる組み合わせは拒否します。
 - **MZ-1E35はMZ-2800用の製品です。** MZ-2500のI/O資料に記載があるため選択可能にしています。実機での動作、純正基板のRAM容量と他のボードとの併用は未確認です。設定の32 KBはエミュレーション上の初期値です。
 - 初期設定はMZ-2531にRGB・ADPCM・HDDを追加した構成です。設定はブラウザ内に機種ごとに保存します。旧設定からは明示した選択を優先し、3枚を同じ優先度で装着していた場合はADPCMとHDDを残します。**Web Emulator only** を選ぶと3枚とも使用できます。
-- **CP/M** はHDDとEMM、**KITSUNE** は増設VRAMとRGB、**VESPERBANE** と **TIDE SHIFT** は増設RAM・VRAMとRGBを一時的に使います。変更がある場合は **TEMP** と表示し、保存済みの構成は維持します。MZ-2520ではRGB必須の3本を起動できません。CMTとシリアルの制限はブラウザ側の接続に適用します。機種別のROMや内部配線の差をすべて再現するものではありません。
+- **CP/M** はHDDとEMM、**KITSUNE** は増設VRAMとRGB、**NEKO CAN RUN**、**VESPERBANE**、 **TIDE SHIFT** は増設RAM・VRAMとRGBを一時的に使います。変更がある場合は **TEMP** と表示し、保存済みの構成は維持します。MZ-2520ではRGB必須の4本を起動できません。CMTとシリアルの制限はブラウザ側の接続に適用します。機種別のROMや内部配線の差をすべて再現するものではありません。
 
 機種差はシャープの[システム構成図（冊子14ページ）](https://www.8bity.cz/files/Sharp/MZ-2800/MZ-2800_MZ-2500_Application_library.pdf#page=17)、[仕様比較表](https://www.8bity.cz/files/Sharp/MZ-2800/MZ-2800_Owners_manual.pdf#page=129)とMZ-2500オーナーズマニュアル148〜154ページを参照しました。ボードの区分とポートについては[周辺機器一覧](https://idealine.info/sharpmz/hwindex.htm)と[MZ-2500 I/Oマップ](https://eaw.app/Downloads/Manuals/Sharp/MZ2500_IO_Map.pdf#page=18)を参照してください。
 
@@ -103,10 +103,18 @@ MZ-2500モードで起動します。ハートが点灯している間は読み�
 - 矢印キーはテンキーの 2・4・6・8 に対応します。ゲームパッドはトリガ1でジャンプ、トリガ2で狐火です。
 - [BOOTHでゲームディスクと図解マニュアルを無料配布しています](https://zabaglione.booth.pm/items/9366899)。
 
-動作検証タイトルとして、自作アクションゲーム **NEKO CAN RUN の無料デモ版
-（WORLD 1）** を同梱しています。デモ版・製品版（有償・全4ワールド）は
-[BOOTH（ザバイオーネ研究室）](https://zabaglione.booth.pm/items/8672891) にて配布中。
-デモ版は **NEKO** で起動します。どちらのゲームも保存済みのD88を上書きしません。
+**NEKO** を押すと、横スクロールアクション **NEKO CAN RUN 2.0.0** がROMなしで起動します。
+全4ワールド・28ステージとエンディングまで無料で遊べます。
+実機の動作環境はRAM 256KB、VRAM 128KB、MZ-1M10、24kHz表示です。
+2.0.0ではプレイ画面に増設VRAMを使うため、VRAM 64KBでは地形が表示されません。
+
+- 矢印キーで移動、Spaceで決定・ジャンプ。Zを押しながら移動するとダッシュします。
+- タイトルかマップでキーボード上段の **1〜4** を押すと、指定したワールドへ移動します。スマートフォンでは **KEYBOARD** を開きます。
+- マップで **W** を押すと次のワールドへ進み、4の次は1に戻ります。数字とWはどちらも移動先のクリア記録をリセットし、全7ステージへの道を開きます。
+- マップの **M** で中ボス戦、**B** で城のボス戦に直行できます。
+- [BOOTHでゲームディスクと図解マニュアルを無料配布しています](https://zabaglione.booth.pm/items/8672891)。
+
+同梱ゲームは保存済みのD88を上書きしません。
 通常の IPL で同梱ゲームは取り外され、ページを再読み込みして POWER ON すると保存済みのD88に戻ります。
 
 このほか、**CP/M Plus 3（移植版v3.1.2）のハードディスク**
@@ -233,8 +241,8 @@ node tools/test_cmt_ipl.cjs PATH_TO_ROM_DIR  # generated MZT/WAV, real IPL accep
 python3 -m http.server 8425 --directory web/dist
 ```
 
-KITSUNEはBOOTH配布ZIP内のD88と同じSHA-256のものだけを同梱します。
-ゲームのソースがある環境でZIPがない場合は、Pillowとz80asmを使用して再ビルドします。
+NEKO CAN RUNとKITSUNEは、BOOTH配布ZIP内のD88と同じSHA-256のものだけを同梱します。
+KITSUNEのソースがある環境でZIPがない場合は、Pillowとz80asmを使用して再ビルドします。
 エミュレータ単体の環境では、同梱済みのD88を照合して使います。
 ローカルサーバーの起動後に Playwright と Chromium がある環境で
 `node tools/test_kitsune.cjs http://127.0.0.1:8425/` を実行すると、電源オフからの起動、
@@ -315,8 +323,8 @@ AIエージェント（Claude Code等）がキー入力・画面テキスト読�
 - 本体: MIT（`LICENSE`）
 - vendoring: superzazu/z80（MIT・改変あり）、ymfm（BSD-3-Clause）—
   `THIRD_PARTY_LICENSES.md` に全文
-- 同梱の NEKO CAN RUN デモ版 D88: (C) 2026 ZABAGLIONE PROJECT。
-  自由に再配布せず、本リポジトリ/公開ページからの利用にとどめてください
+- 同梱の NEKO CAN RUN 2.0.0 D88: (C) 2026 ZABAGLIONE PROJECT。
+  自由に再配布せず、本リポジトリ・公開ページ・BOOTHからの利用にとどめてください
 
 謝辞: EmuZ-2500 / Common Source Code Project（武田俊也氏）、
 claude-famicom-emu（GOROman氏）。MZ-2500のI/O仕様の確認では、

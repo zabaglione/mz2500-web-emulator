@@ -5,7 +5,7 @@
 //   MZ2500_ROM_DIR   directory holding ipl.rom / kanji.rom / dict.rom
 //   MZ2500_DISK_A    the BASIC-M25 boot disk (.d88)
 // They are skipped (not failed) when those are absent. The ROM-less smoke
-// test only needs the bundled NEKO demo disk from tools/build_wasm.sh.
+// test only needs the bundled NEKO CAN RUN disk from tools/build_wasm.sh.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync } from "node:fs";
@@ -29,7 +29,7 @@ const haveBasic = !!(
   existsSync(diskA) &&
   existsSync(formattedBlank)
 );
-const nekoDemo = ["web/dist/neko_can_run.d88", "build/neko_can_run_demo.d88"]
+const nekoDisk = ["web/dist/neko_can_run.d88", "build/neko_can_run.d88"]
   .map((p) => resolve(webEmu, p))
   .find(existsSync);
 
@@ -149,9 +149,9 @@ test("persistence: SAVE -> export_disk -> reboot -> LOAD -> RUN", { skip: !haveB
   }
 });
 
-test("ROM-less smoke: NEKO demo boots via dummy IPL and renders", { skip: !nekoDemo, timeout: 300000 }, async () => {
+test("ROM-less smoke: NEKO CAN RUN boots via dummy IPL and renders", { skip: !nekoDisk, timeout: 300000 }, async () => {
   const workdir = mkdtempSync(join(tmpdir(), "mz-"));
-  const client = await connect(["--disk-a", nekoDemo!, "--workdir", workdir, "--no-auto-boot"]);
+  const client = await connect(["--disk-a", nekoDisk!, "--workdir", workdir, "--no-auto-boot"]);
   try {
     textOf(await call(client, "reset", { mode: "dummy" }));
     await call(client, "run_frames", { frames: 1900 }); // through boot into the title
