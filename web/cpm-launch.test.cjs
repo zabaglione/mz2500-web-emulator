@@ -8,7 +8,7 @@ const CpmSystem = require('./cpm-system.js');
 const manifest = require('./cpm-system.json');
 const bundled = new Uint8Array(zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'dist/cpm.hdd.gz'))));
 const source = fs.readFileSync(path.join(__dirname,'emulator.js'),'utf8');
-const launch = source.slice(source.indexOf('function launchCpmHdd()'),source.indexOf('\nfunction pumpAudio()'));
+const launch = source.slice(source.indexOf('function refreshLaunchers()'),source.indexOf('\nfunction pumpAudio()'));
 async function scenario(kind, consent=true) {
   const saved=bundled.slice();
   saved[manifest.systemOffset+manifest.systemLength+1024] ^= 1;
@@ -17,7 +17,8 @@ async function scenario(kind, consent=true) {
   const dialogs=[];
   const ctx={CpmSystem, console:{error(){}}, cpmHddPromise:null,
     sasiMedia:kind==='fresh'||kind==='bad' ? null : {name:kind==='foreign'?'other.hdd':'cpm.hdd',bytes:saved},
-    CPM_HDD_NAME:'cpm.hdd', nekoBtn:{}, kitsuneBtn:{}, vesperBtn:{}, tideBtn:{}, cpmHddBtn:{setAttribute(){},removeAttribute(){}},
+    CPM_HDD_NAME:'cpm.hdd', hardwarePanel:{selected:{id:"2531"}},
+    gameLaunchers:Array.from({length:5},()=>({button:{},touch:{}})), cpmHddBtn:{setAttribute(){},removeAttribute(){}},
     bootModeEl:{},localStorage:{setItem(){}},statusEl:{},sasiTargetEl:{},
     ensurePowerOn:async()=>{},Module:{_emu_set_boot_mode(){}},
     document:{getElementById:()=>({checked:true})},
@@ -26,9 +27,12 @@ async function scenario(kind, consent=true) {
     fetchCpmSystemManifest:async()=>kind==='bad'?{...manifest,hddSha256:'0'.repeat(64)}:manifest,
     mountSasiMedia:()=>{mounted=ctx.sasiMedia.bytes;return true;},
     drives:[],iplBoot:async opts=>{assert.equal(opts.hardwarePreset,'CP/M');boots++;},
-    refreshHardwareControls(){}};
-  vm.createContext(ctx);vm.runInContext(launch,ctx);await ctx.launchCpmHdd();
-  for(const button of [ctx.nekoBtn,ctx.kitsuneBtn,ctx.vesperBtn,ctx.tideBtn,ctx.cpmHddBtn]) assert.equal(button.disabled,false);
+    refreshHardwareControls(){ctx.refreshLaunchers();}};
+  vm.createContext(ctx);vm.runInContext(launch,ctx);const pending=ctx.launchCpmHdd();
+  assert(ctx.cpmHddBtn.disabled && ctx.gameLaunchers.every(g=>g.button.disabled && g.touch.disabled));
+  await pending;
+  assert.equal(ctx.cpmHddBtn.disabled,false);
+  assert(ctx.gameLaunchers.every(g=>!g.button.disabled && !g.touch.disabled));
   if(kind==='bad'){assert.equal(boots,0);assert.equal(ctx.statusEl.textContent,'CP/M LAUNCH FAILED');}
   else if((kind==='old'||kind==='foreign')&&!consent){assert.equal(boots,0);assert.deepEqual(ctx.sasiMedia.bytes,saved);}
   else{assert.equal(boots,1);assert.deepEqual(mounted,kind==='same'?saved:bundled);}

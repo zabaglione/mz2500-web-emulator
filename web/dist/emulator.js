@@ -124,10 +124,17 @@ const fileEls = [document.getElementById("file0"), document.getElementById("file
 const masterVolumeEl = document.getElementById("master-volume");
 const driveBayEl = document.getElementById("drivebay");
 const panelDetailBtn = document.getElementById("panel-detail-btn");
-const nekoBtn = document.getElementById("neko-btn");
-const tideBtn = document.getElementById("tide-btn");
-const kitsuneBtn = document.getElementById("kitsune-btn");
-const vesperBtn = document.getElementById("vesperbane-btn");
+// Each shortcut mounts the same disk and uses the same preset on both layouts.
+const gameLaunchers = [
+  ["neko-btn", "NEKO CAN RUN", "neko_can_run.d88"],
+  ["kitsune-btn", "KITSUNE", "KITSUNE.d88"],
+  ["vesperbane-btn", "VESPERBANE", "VESPERBANE.d88"],
+  ["tide-btn", "TIDE SHIFT", "TIDE_SHIFT.d88"],
+  ["mzradius-btn", "MZRADIUS", "MZRADIUS.d88"],
+].map(([id, title, disk]) => ({
+  title, disk, button: document.getElementById(id),
+  touch: document.querySelector('[data-launch="' + id + '"]'),
+}));
 const cpmHddBtn = document.getElementById("cpm-btn");
 
 let panelDetailed = localStorage.getItem("mzw_panel_detail") === "1";
@@ -1451,15 +1458,6 @@ function clampVolumeIndex(current, count) {
 
 const DRIVE_ORIGIN_USER = "user";
 const DRIVE_ORIGIN_GAME = "bundled-game";
-const TIDE_DISK = "TIDE_SHIFT.d88";
-function playingTide() {
-  return isBundledGame(0) && drives[0].name === TIDE_DISK;
-}
-const VESPER_DISK = "VESPERBANE.d88";
-function playingVesperbane() {
-  return isBundledGame(0) && drives[0].name === VESPER_DISK;
-}
-const KITSUNE_DISK = "KITSUNE.d88";
 
 // drive state: null or { name, volumes, current, origin }
 const drives = [null, null];
@@ -1468,8 +1466,9 @@ function isBundledGame(drive) {
   return drives[drive]?.origin === DRIVE_ORIGIN_GAME;
 }
 
-function playingKitsune() {
-  return isBundledGame(0) && drives[0].name === KITSUNE_DISK;
+function bundledTitle() {
+  if (!isBundledGame(0)) return "";
+  return gameLaunchers.find(game => game.disk === drives[0].name)?.title || "";
 }
 
 // ---- persistence (IndexedDB): inserted disks survive reloads ------------
@@ -1701,12 +1700,7 @@ function refreshHardwareControls() {
   for(const option of bootModeEl.options)
     option.disabled=id==="2520" && option.value!=="0";
   bootModeEl.value=String(MzHardware.bootMode(id,localStorage.getItem("mzw_boot_mode")));
-  const restricted=id==="2520";
-  for(const id of ["neko-btn","kitsune-btn","tide-btn","vesperbane-btn"]){
-    const button=document.getElementById(id);
-    button.disabled=restricted || cpmHddBtn.disabled;
-    document.querySelector('[data-launch="'+id+'"]').disabled=button.disabled;
-  }
+  refreshLaunchers();
   const live=activeHardware || hardwarePanel.selected;
   const deck=live.id!=="2520";
   cmtDeckEl.inert=!deck;
@@ -2132,7 +2126,7 @@ async function iplBoot(options = {}) {
   if (isBundledGame(0) && !options.allowBundledGame) {
     ejectDrive(0, { clearStored: false });
   }
-  const program=options.hardwarePreset || (playingVesperbane()?"VESPERBANE":playingTide()?"TIDE SHIFT":playingKitsune()?"KITSUNE":"");
+  const program=options.hardwarePreset || bundledTitle();
   if(!applyHwOptionsToMachine(program)){
     stopAtIplPrompt("UNSUPPORTED MODEL - PALETTE BOARD REQUIRED");
     return false;
@@ -2376,7 +2370,8 @@ function launchGame(button, title, disk, {cursorKeys=false}={}) {
     statusEl.textContent="UNSUPPORTED MODEL - PALETTE BOARD REQUIRED";
     return Promise.resolve(false);
   }
-  nekoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
+  cpmHddBtn.disabled = true;
+  refreshLaunchers();
   button.setAttribute("aria-busy", "true");
   bootModeEl.value = "0";
   localStorage.setItem("mzw_boot_mode", "0");
@@ -2407,7 +2402,7 @@ function launchGame(button, title, disk, {cursorKeys=false}={}) {
       statusEl.textContent = title + " LOAD FAILED";
     })
     .finally(() => {
-      nekoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
+      cpmHddBtn.disabled = false;
       button.removeAttribute("aria-busy");
       gameLaunchPromise = null;
       refreshHardwareControls();
@@ -2443,9 +2438,17 @@ async function fetchCpmSystemManifest() {
   return resp.json();
 }
 
+function refreshLaunchers() {
+  const locked = cpmHddBtn.disabled || hardwarePanel.selected.id === "2520";
+  for (const {button, touch} of gameLaunchers) {
+    button.disabled = touch.disabled = locked;
+  }
+}
+
 function launchCpmHdd() {
   if (cpmHddPromise) return cpmHddPromise;
-  nekoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = true;
+  cpmHddBtn.disabled = true;
+  refreshLaunchers();
   cpmHddBtn.setAttribute("aria-busy", "true");
 
   // Explicit MZ-2500 action: make the mode switch visible and persistent,
@@ -2528,7 +2531,7 @@ function launchCpmHdd() {
       statusEl.textContent = "CP/M LAUNCH FAILED";
     })
     .finally(() => {
-      nekoBtn.disabled = kitsuneBtn.disabled = vesperBtn.disabled = tideBtn.disabled = cpmHddBtn.disabled = false;
+      cpmHddBtn.disabled = false;
       cpmHddBtn.removeAttribute("aria-busy");
       cpmHddPromise = null;
       refreshHardwareControls();
@@ -2958,12 +2961,9 @@ wrap.addEventListener("drop", async (e) => {
 document.getElementById("power").addEventListener("click", () => {
   ensurePowerOn().catch(() => {});
 });
-nekoBtn.addEventListener("click", () =>
-  launchGame(nekoBtn, "NEKO CAN RUN", "neko_can_run.d88"));
-vesperBtn.addEventListener("click", () => launchGame(vesperBtn, "VESPERBANE", VESPER_DISK));
-tideBtn.addEventListener("click", () => launchGame(tideBtn, "TIDE SHIFT", TIDE_DISK));
-kitsuneBtn.addEventListener("click", () =>
-  launchGame(kitsuneBtn, "KITSUNE", KITSUNE_DISK));
+for (const {button, title, disk} of gameLaunchers) {
+  button.addEventListener("click", () => launchGame(button, title, disk));
+}
 cpmHddBtn.addEventListener("click", launchCpmHdd);
 
 // ---- debug panel ----------------------------------------------------------

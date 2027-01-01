@@ -61,7 +61,7 @@ const MzHardware = (() => {
   }
   function launch(config,program="") {
     const base=resolve(config.id,config.mask);
-    const need=({"NEKO CAN RUN":memory|RGB,"KITSUNE":VRAM|RGB,"VESPERBANE":memory|RGB,"TIDE SHIFT":memory|RGB,"CP/M":SASI|EMM})[program] || 0;
+    const need=({"NEKO CAN RUN":memory|RGB,"KITSUNE":VRAM|RGB,"VESPERBANE":memory|RGB,"TIDE SHIFT":memory|RGB,"MZRADIUS":memory|RGB,"CP/M":SASI|EMM})[program] || 0;
     const boot=resolve(base.id,base.mask|need,need);
     // A convenience button may fit an option temporarily. It cannot
     // silently change machines or enable an unsupported board.
@@ -173,7 +173,7 @@ function createHardwarePanel(storage,onSelection) {
     const notes=[];
     if(migrated)notes.push("Previous setup exceeded two slots. Kept "+cards(selected).join(" and ")+".");
     if(!m.virtual && used===m.slots)notes.push("Remove a board to free a slot.");
-    if(id==="2520")notes.push("MZ-1M10 requires a different model. NEKO CAN RUN, KITSUNE, VESPER and TIDE SHIFT need this board.");
+    if(id==="2520")notes.push("MZ-1M10 requires a different model. NEKO CAN RUN, KITSUNE, VESPER, TIDE SHIFT and MZRADIUS need this board.");
     if(m.virtual)notes.push("I/O port conflicts are still blocked.");
     if(!notes.length)notes.push("RAM, VRAM and the palette use dedicated connectors.");
     el("hw-reason").textContent=notes.join(" ");

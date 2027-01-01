@@ -6,7 +6,7 @@ complaint:
   1. Only the expected file set (our code, wasm, the self-made game D88).
   2. No byte runs from the real MZ-2500 ROMs (when roms/mz2500 is present
      locally, scan every dist file for 32-byte windows sampled from each ROM).
-  3. NEKO CAN RUN and KITSUNE match the free releases.
+  3. All bundled games match their pinned public releases.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 import kitsune_disk
+import mzradius_disk
 import neko_disk
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
@@ -31,7 +32,7 @@ ROM_DIR_CANDIDATES = [REPO / "roms" / "mz2500", REPO.parent.parent.parent / "rom
 EXPECTED = {
     "index.html", "style.css", "hardware.js", "emulator.js", "audio-worklet.js",
     "cpm-system.js", "cpm-system.json", "mz2500w.js", "mz2500w.wasm",
-    "neko_can_run.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
+    "MZRADIUS.d88", "neko_can_run.d88", "KITSUNE.d88", "VESPERBANE.d88", "TIDE_SHIFT.d88", "cpm.hdd.gz", "mz2500-migration-kit.zip",
 }
 
 
@@ -59,6 +60,8 @@ def main() -> None:
     if hashlib.sha256((DIST / "VESPERBANE.d88").read_bytes()).hexdigest() != "af4d989c8451092754d1d0ce4ddcfd4dbe861003e30b6bf30b92e259c36e80b6":
         sys.exit("Unexpected VESPERBANE disk")
     print("VESPERBANE V1.0.0 SHA-256 OK")
+    mzradius_disk.verify((DIST / "MZRADIUS.d88").read_bytes())
+    print("MZRADIUS V1.0.0 free disk SHA-256 OK")
     neko_disk.verify(neko_disk.DISK.read_bytes())
     print("NEKO CAN RUN 2.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())

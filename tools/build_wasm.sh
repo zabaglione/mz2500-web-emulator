@@ -22,6 +22,8 @@ echo "build id: ${BUILD_ID}"
 python3 tools/neko_disk.py
 # The full KITSUNE game is free. Distribute only the pinned release disk.
 python3 tools/kitsune_disk.py
+# The free and supporter editions have the same disk name. Verify the pinned one.
+python3 tools/mzradius_disk.py
 # Standalone checkouts already include the pinned disk.
 if [ -f ../games/tide_shift/build/TIDE_SHIFT.d88 ]; then
   cp ../games/tide_shift/build/TIDE_SHIFT.d88 web/dist/TIDE_SHIFT.d88

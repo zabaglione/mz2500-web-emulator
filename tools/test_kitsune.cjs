@@ -43,7 +43,7 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     });
     await page.reload();
     await page.click('#kitsune-btn');
-    await page.waitForFunction(() => document.querySelector('#status').textContent === 'RUNNING' && playingKitsune());
+    await page.waitForFunction(() => document.querySelector('#status').textContent === 'RUNNING' && (bundledTitle()==='KITSUNE'));
     assert.equal(loads.length,1);
     assert.equal(new URL(loads[0]).pathname.split('/').pop(), 'KITSUNE.d88');
     assert.deepEqual(await page.evaluate(() => [Module._emu_has_ipl(),Module._emu_has_kanji(),
@@ -85,7 +85,7 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     for(const id of ['neko-btn','kitsune-btn']) {
       await page.click('#'+id);
       await page.waitForFunction(id => !document.getElementById(id).disabled && isBundledGame(0) &&
-        playingKitsune()===(id==='kitsune-btn'),id);
+        (bundledTitle()==='KITSUNE')===(id==='kitsune-btn'),id);
       assert.equal(await page.textContent('#status'),'RUNNING');
       await page.click('#wp0');
       await page.evaluate(()=>persistDisk(0));
@@ -98,7 +98,7 @@ const shot = (page, id, name) => page.locator(id).screenshot({path:path.join(dir
     await page.click('#power');
     await page.waitForFunction(() => drives[0]?.origin==='user' && running);
     assert.equal(await stored(),original);
-    assert.equal(await page.evaluate(()=>playingKitsune()),false);
+    assert.equal(await page.evaluate(()=>(bundledTitle()==='KITSUNE')),false);
     assert.deepEqual(errors,[]);
     console.log('Game switching, write protection, IPL and saved user disk: OK');
   } finally { await browser.close(); }

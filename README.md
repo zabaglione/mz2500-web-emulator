@@ -79,7 +79,7 @@ IPLPROブート実装で起動できます。可変レコードや独自IPLを�
 - 実機の機種設定ではMZ-1U09の汎用枠を **2本** とし、ADPCM（MZ-1E35、98h/99h）、EMM（MZ-1R37、ACh/ADh）、HDD（MZ-1E30、A4h/A5h・A8h/A9h）から最大2枚を選べます。満杯のときは1枚外してから入れ替えてください。3枚のポートは重なりません。仮想設定でも使用ポートが重なる組み合わせは拒否します。
 - **MZ-1E35はMZ-2800用の製品です。** MZ-2500のI/O資料に記載があるため選択可能にしています。実機での動作、純正基板のRAM容量と他のボードとの併用は未確認です。設定の32 KBはエミュレーション上の初期値です。
 - 初期設定はMZ-2531にRGB・ADPCM・HDDを追加した構成です。設定はブラウザ内に機種ごとに保存します。旧設定からは明示した選択を優先し、3枚を同じ優先度で装着していた場合はADPCMとHDDを残します。**Web Emulator only** を選ぶと3枚とも使用できます。
-- **CP/M** はHDDとEMM、**KITSUNE** は増設VRAMとRGB、**NEKO CAN RUN**、**VESPERBANE**、 **TIDE SHIFT** は増設RAM・VRAMとRGBを一時的に使います。変更がある場合は **TEMP** と表示し、保存済みの構成は維持します。MZ-2520ではRGB必須の4本を起動できません。CMTとシリアルの制限はブラウザ側の接続に適用します。機種別のROMや内部配線の差をすべて再現するものではありません。
+- **CP/M** はHDDとEMM、**KITSUNE** は増設VRAMとRGB、**NEKO CAN RUN**、**VESPERBANE**、**TIDE SHIFT**、**MZRADIUS** は増設RAM・VRAMとRGBを一時的に使います。変更がある場合は **TEMP** と表示し、保存済みの構成は維持します。MZ-2520ではRGB必須の5本を起動できません。CMTとシリアルの制限はブラウザ側の接続に適用します。機種別のROMや内部配線の差をすべて再現するものではありません。
 
 機種差はシャープの[システム構成図（冊子14ページ）](https://www.8bity.cz/files/Sharp/MZ-2800/MZ-2800_MZ-2500_Application_library.pdf#page=17)、[仕様比較表](https://www.8bity.cz/files/Sharp/MZ-2800/MZ-2800_Owners_manual.pdf#page=129)とMZ-2500オーナーズマニュアル148〜154ページを参照しました。ボードの区分とポートについては[周辺機器一覧](https://idealine.info/sharpmz/hwindex.htm)と[MZ-2500 I/Oマップ](https://eaw.app/Downloads/Manuals/Sharp/MZ2500_IO_Map.pdf#page=18)を参照してください。
 
@@ -321,6 +321,7 @@ AIエージェント（Claude Code等）がキー入力・画面テキスト読�
 ## ライセンス
 
 - 本体: MIT（`LICENSE`）
+- 同梱の MZRADIUS 無償版のD88はゲーム本編です。エミュレーター本体のMITライセンスの適用範囲には含みません。
 - vendoring: superzazu/z80（MIT・改変あり）、ymfm（BSD-3-Clause）—
   `THIRD_PARTY_LICENSES.md` に全文
 - 同梱の NEKO CAN RUN 2.0.0 D88: (C) 2026 ZABAGLIONE PROJECT。
@@ -358,3 +359,20 @@ CP/M v3.1.2 batches bank transfers. Measured emulated HDD boot time fell from 12
 坂道で道路と遠景の切り替えをそろえ、地平線のちらつきを抑えました。ステージG〜Oでは空にグラデーションと薄い雲を加えました。[D88と取扱説明書をBOOTHで無料配布しています。](https://zabaglione.booth.pm/items/9472606)
 
 「TIDE SHIFT」でROMなしで起動。左右キーまたはテンキー4・6で難易度選択とステアリング、Spaceで決定・加速、Zでブレーキ。パッドは左右とボタン1・2に対応。ランキング表示後は約10秒でタイトルに戻ります。
+
+## MZRADIUS V1.0.0
+
+画面下の **MZRADIUS** で、全8面の横スクロールシューティングを起動します。
+ROMやディスクの登録は不要です。MZ-2520を選んでいる場合は、MZ-2531など
+MZ-1M10を使える機種に切り替えてください。ゲーム起動中はRAM 256KB、
+VRAM 128KB、MZ-1M10を使用し、保存した増設設定とFD1の内容は維持します。
+
+タイトルでSpaceを押して離し、格納庫でもう一度Spaceを押すと出撃します。
+矢印キーまたはテンキーで移動、ZかSpaceを押し続けて連射、Xで強化・回復、
+Enterで一時停止・再開。パッドではAで決定・連射、Bで強化・回復します。
+
+[BOOTHの無償版](https://zabaglione.booth.pm/items/9605865)には取扱説明書も入っています。
+同梱したディスクはこの無償版と同一です。`python3 tools/mzradius_disk.py` で
+ディスクの一致を確認できます。復元するときは、同じコマンドの引数に無償版の
+ZIPを指定します。ファイル名だけでは版を識別できないため、展開前に構成を、
+書き込み前にディスク本体のSHA-256を検査します。

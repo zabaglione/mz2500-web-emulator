@@ -23,6 +23,13 @@
     <summary>ヘルプ</summary>
     <details class="help-topic">
       <summary>同梱ゲームの遊び方</summary>
+      <p><strong>MZRADIUS V1.0.0</strong> は横スクロールシューティングです。画面下の
+        <strong>MZRADIUS</strong> で無償版の全8面をROMなしで遊べます。
+        タイトルと格納庫でそれぞれSpaceを押して離すと出撃します。矢印キーかテンキーで移動、
+        ZまたはSpaceで連射、Xで強化・回復、Enterで一時停止と再開。パッドではAで決定・連射、Bで強化・回復です。</p>
+      <p class="fine">起動中だけRAM 256KB、VRAM 128KB、MZ-1M10を有効にします。
+        MZ-2520では起動できません。
+        <a href="https://zabaglione.booth.pm/items/9605865" target="_blank" rel="noopener">BOOTHの無償版にD88と取扱説明書を収録</a>。</p>
       <p><strong>VESPERBANE</strong> はROM不要のゴシックアクションゲームです。方向キーかテンキーで移動、Zで鎖、Spaceでジャンプ、上＋Zでサブ武器。ジョイパッドはボタン1で鎖、ボタン2でジャンプです。起動から約16秒でオープニングが始まり、SpaceかZで飛ばせます。起動時に拡張RAM、増設ビデオRAM、MZ-1M10を一時的に有効にします。</p>
       <p><strong>TIDE SHIFT V1.0.3</strong> はROM不要の疑似3Dレースゲームです。左右キーかテンキー4・6で難易度選択とハンドル操作、Spaceで決定・加速、Zでブレーキ。ジョイパッドはボタン1で決定・加速、ボタン2でブレーキです。起動時に拡張RAM、増設ビデオRAM、MZ-1M10を一時的に有効にします。</p>
       <p>電源が入っていなくても、画面下の <strong>KITSUNE</strong> を押すと
@@ -61,7 +68,7 @@
         利用者所有の <code>ipl.rom</code> を ROMスロットへ登録してください。</p>
       <p>POWER ONでは、ユーザーが保存したD88があれば自動的に再挿入します。
         保存済みD88がなければ無ディスクで待機し、同梱ゲームを自動で挿入しません。
-        NEKO・KITSUNE・VESPERBANE・TIDE SHIFTボタンで起動したゲームは保存済みD88を上書きしません。</p>
+        NEKO・KITSUNE・VESPERBANE・TIDE SHIFT・MZRADIUSボタンで起動したゲームは保存済みD88を上書きしません。</p>
       <p>画面下の DETAIL で、前面メディア部を通常のコンパクト表示と実機風の詳細表示に切り替えます。
         選択した表示はこのブラウザに保存されます。</p>
       <p>CMTはPCM WAV（同じ内容の .mti を含む）と、標準MZT／MZF／M12を読み込めます。
@@ -288,6 +295,7 @@
       <button data-launch="kitsune-btn">KITSUNE</button>
       <button data-launch="tide-btn">TIDE SHIFT</button>
       <button data-launch="neko-btn">NEKO CAN RUN</button>
+      <button data-launch="mzradius-btn" aria-label="Launch MZRADIUS">MZ<wbr>RADIUS</button>
       <button data-mode="disk">BASIC / FD</button>
     </div>
     <div class="mode-row">
@@ -526,6 +534,13 @@
             <path d="M3 18v-7l4-2 3-6h12l3 6 4 2v7H3Zm4-9h18M6 13h5m10 0h5M6 18v3h4v-3m12 0v3h4v-3"/>
           </svg>
           <span class="game-launch-copy"><strong>TIDE SHIFT</strong><small>GAME</small></span>
+        </button>
+        <button id="mzradius-btn" class="panel-toggle game-launch" type="button"
+          aria-label="Launch MZRADIUS" data-tooltip="MZRADIUS 無償版の全8面を起動。Spaceで決定、方向キーで移動、Zで連射、Xで強化、Enterで一時停止">
+          <svg class="game-launch-icon" viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M2 10h8L5 3l11 4 5 3h5l4 2-4 2h-5l-5 3-11 4 5-7H2m12-2h6M1 7h4m-4 10h4"/>
+          </svg>
+          <span class="game-launch-copy"><strong>MZRADIUS</strong><small>GAME</small></span>
         </button>
         <button id="cpm-btn" class="panel-toggle game-launch" type="button"
           aria-label="Boot CP/M Plus 3 from the bundled hard disk"
