@@ -3,6 +3,7 @@
 // touches are logged once and otherwise ignored.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -187,8 +188,10 @@ public:
 
     void run_frame();
 
-    // Compose the current screen into a 640x400 RGBA buffer (renderer.cpp).
+    // Compose the scanned picture into a 640x400 RGBA buffer (renderer.cpp).
     void render(uint8_t* rgba) const;
+    // Diagnostics only: keep raster register timing but read live video RAM.
+    void render_snapshot(uint8_t* rgba) const;
 
     uint64_t frames() const { return frames_; }
     uint64_t cycles() const { return cpu_.cyc; }
@@ -626,7 +629,9 @@ private:
     uint8_t gvram_rmw_read(int bank, uint16_t off);
     void clear_gvram_window();
     int decode_display_compat_mode(uint8_t mode_register) const;
-    void render_compat_line(uint8_t* row, int y, int mode) const;
+    using VideoBanks = std::array<const uint8_t*, BankedMemory::NUM_BANKS>;
+    void render_frame(uint8_t* rgba, bool scanout) const;
+    void render_compat_line(uint8_t* row, int y, int mode, const VideoBanks& banks) const;
     bool compat_window(uint16_t addr, int& bank, uint16_t& offset) const;
     void charge_compat_vram_wait(int bank);
     uint64_t legacy_step_half_ticks() const;
@@ -716,6 +721,19 @@ private:
         bool sln1_in_blank = false;
     };
     RasterLineState raster_line_[VBLANK_START_LINE] = {};
+    // Video data, unlike controller registers, is addressed through switchable
+    // banks. Record physical writes once, after arbitration. A write first
+    // visible at row 400 belongs to the next picture. Higher values denote
+    // a store delayed past one or more of the following picture's rows.
+    struct VideoWrite {
+        uint16_t first_line;
+        uint16_t offset;
+        uint8_t bank;
+        uint8_t before, after;
+    };
+    std::vector<VideoWrite> video_writes_;
+    int video_write_start_line() const;
+    void write_video_byte(int bank, uint16_t offset, uint8_t value, int first_line);
     // SAD0 as the G-CRTC loaded it at the top of the frame
     uint16_t frame_sad0_ = 0;
     void seed_raster_lines();

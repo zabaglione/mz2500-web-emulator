@@ -31,6 +31,7 @@ void Mz2500::reset_peripherals_for_boot() {
     // Leaving the previous session's cycle count here made a freshly reset
     // OPN regenerate that entire elapsed interval as stale audio.
     cpu_.cyc = 0;
+    video_writes_.clear();
     fdc_.reset();
     opn_.reset();
     update_boot_sense_inputs();

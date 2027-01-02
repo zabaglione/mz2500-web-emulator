@@ -395,8 +395,7 @@ void Mz2500::cb_write(void* ud, uint16_t addr, uint8_t value) {
     uint16_t compat_offset = 0;
     if (m->compat_window(addr, compat_bank, compat_offset)) {
         m->charge_compat_vram_wait(compat_bank);
-        if (m->mem_.bank_present(compat_bank))
-            m->mem_.bank_ptr(compat_bank)[compat_offset] = value;
+        m->write_video_byte(compat_bank, compat_offset, value, m->video_write_start_line());
         return;
     }
     const int bank = m->mem_.map_of(addr >> 13);
@@ -407,7 +406,20 @@ void Mz2500::cb_write(void* ud, uint16_t addr, uint8_t value) {
         m->gvram_rmw_write(bank, addr & 0x1FFF, value);
         return;
     }
+    if ((bank >= 0x20 && bank <= 0x2F) || bank == 0x38 || bank == 0x39) {
+        m->write_video_byte(bank, addr & 0x1FFF, value, m->video_write_start_line());
+        return;
+    }
     m->mem_.write(addr, value);
+}
+
+void Mz2500::write_video_byte(int bank, uint16_t offset, uint8_t value, int first_line) {
+    if (!mem_.bank_present(bank)) return;
+    uint8_t& dst = mem_.bank_ptr(bank)[offset];
+    if (dst == value) return;
+    video_writes_.push_back({static_cast<uint16_t>(first_line), offset,
+                             static_cast<uint8_t>(bank), dst, value});
+    dst = value;
 }
 
 // GVRAM read-modify-write windows (banks 30h/31h = standard screen,
@@ -422,13 +434,13 @@ void Mz2500::gvram_rmw_write(int bank, uint16_t off, uint8_t value) {
     const uint8_t planes = fn & 0x0F;       // plane select (I G R B)
     const uint8_t colour = gde_regs_[4] & 0x0F;
     const uint8_t mask = gde_regs_[6];
+    const int first_line = video_write_start_line();
     for (int p = 0; p < 4; p++) {
         if (!(planes & (1 << p))) continue;
         const int dst_bank = base + p * 2 + (int)(lin >> 13);
         if (!mem_.bank_present(dst_bank)) continue;
-        uint8_t* dst = mem_.bank_ptr(dst_bank) + (lin & 0x1FFF);
         const uint8_t pat = gde_regs_[p];
-        uint8_t d = *dst;
+        uint8_t d = mem_.bank_ptr(dst_bank)[off];
         switch ((fn >> 6) & 3) {
         case 0: // REPLACE: punch the mask, fit the patterned data
             d = (uint8_t)((d & ~mask) |
@@ -441,7 +453,7 @@ void Mz2500::gvram_rmw_write(int bank, uint16_t off, uint8_t value) {
         default: // 10 is the screen-clear command; 11 is not a drawing mode
             break;
         }
-        *dst = d;
+        write_video_byte(dst_bank, off, d, first_line);
     }
 }
 
@@ -489,6 +501,7 @@ void Mz2500::clear_gvram_window() {
     const uint32_t ring = sad1 + 1u;
 
     if (first < last && planes != 0) {
+        const int first_line = video_write_start_line();
         for (int y = first; y < last; y++) {
             const uint32_t row = gde_row_address(
                 (uint32_t)y, (uint32_t)stride, sad0, sad1, sad2, sln1);
@@ -497,9 +510,9 @@ void Mz2500::clear_gvram_window() {
                 for (int plane = 0; plane < 4; plane++) {
                     if (!(planes & (1 << plane))) continue;
                     const int bank = gde_plane_bank(plane, address, mode);
-                    if (mem_.bank_present(bank))
-                        mem_.bank_ptr(bank)[address & 0x1FFF] &=
-                            (uint8_t)~mask;
+                    const uint16_t offset = address & 0x1FFF;
+                    write_video_byte(bank, offset, mem_.bank_ptr(bank)[offset] & ~mask,
+                                     first_line);
                 }
             }
         }
@@ -557,22 +570,33 @@ int Mz2500::current_line() const {
 }
 
 int Mz2500::raster_write_start_line() const {
-    // render() still composes the frame whose origin is frame_origin_. An
-    // instruction that overruns its end has already entered the following
-    // frame, so its writes must not repaint the completed frame. The next
-    // seed_raster_lines() call will pick up the resulting register state.
-    if (cpu_.cyc >= frame_origin_ + static_cast<uint64_t>(frame_cycles()))
-        return VBLANK_START_LINE;
+    // Register snapshots only cover the frame currently being composed.
+    return std::min(video_write_start_line(), VBLANK_START_LINE);
+}
+
+int Mz2500::video_write_start_line() const {
+    // A store in the final instruction can wait for HBlank of the next
+    // frame. Preserve which of its first rows have already been scanned.
+    const bool overrun = cpu_.cyc >= frame_origin_ + static_cast<uint64_t>(frame_cycles());
     const int scale = frame_cycles() == CYCLES_PER_FRAME_15KHZ ? 2 : 1;
     // A raster whose horizontal blanking has begun is already on the screen,
     // so a write made there first shows on the next one.
     const int next = (blank_flags() & 0x02) ? 1 : 0;
-    return std::min((current_line() + next) * scale, VBLANK_START_LINE);
+    return (overrun ? VBLANK_START_LINE : 0)
+        + std::min((current_line() + next) * scale, VBLANK_START_LINE);
 }
 
 // Start of frame: every visible line inherits the complete display-facing
 // state. I/O writes overwrite only the current and later lines below.
 void Mz2500::seed_raster_lines() {
+    // Most frames discard the whole log. Only the last instruction can
+    // leave a suffix whose old bytes still matter to this frame.
+    auto keep = video_writes_.end();
+    while (keep != video_writes_.begin() && keep[-1].first_line > VBLANK_START_LINE) {
+        --keep;
+        keep->first_line -= VBLANK_START_LINE;
+    }
+    video_writes_.erase(video_writes_.begin(), keep);
     frame_sad0_ = (uint16_t)(gde_regs_[0x10] | (gde_regs_[0x11] << 8));
     for (int line = 0; line < VBLANK_START_LINE; line++) {
         RasterLineState& state = raster_line_[line];

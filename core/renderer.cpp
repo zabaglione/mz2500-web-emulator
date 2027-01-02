@@ -63,9 +63,9 @@ inline int compose256(int pal0, int c1, uint8_t reg0a) {
 
 } // namespace
 
-void Mz2500::render_compat_line(uint8_t* row, int y, int mode) const {
+void Mz2500::render_compat_line(uint8_t* row, int y, int mode, const VideoBanks& banks) const {
     const RasterLineState& state = raster_line_[y];
-    const uint8_t* tvram = mem_.bank_ptr(0x38);
+    const uint8_t* tvram = banks[0x38];
     const std::vector<uint8_t>& kanji = mem_.kanji_rom();
     const bool text80 = (state.pio_a & 0x20) != 0;
     const int columns = text80 ? 80 : 40;
@@ -84,8 +84,7 @@ void Mz2500::render_compat_line(uint8_t* row, int y, int mode) const {
     };
     auto plane_byte = [&](int plane, uint16_t address) -> uint8_t {
         const int bank = 0x20 + plane * 2 + (address >> 13);
-        return mem_.bank_present(bank)
-            ? mem_.bank_ptr(bank)[address & 0x1FFF] : 0;
+        return banks[bank][address & 0x1FFF];
     };
 
     const int sy = y >> 1;
@@ -157,12 +156,38 @@ void Mz2500::render_compat_line(uint8_t* row, int y, int mode) const {
 }
 
 void Mz2500::render(uint8_t* rgba) const {
+    render_frame(rgba, true);
+}
+
+void Mz2500::render_snapshot(uint8_t* rgba) const {
+    render_frame(rgba, false);
+}
+
+void Mz2500::render_frame(uint8_t* rgba, bool scanout) const {
     static const uint8_t absent_bank[BankedMemory::BANK_SIZE] = {};
-    auto graphics_bank = [&](int bank) -> const uint8_t* {
-        return mem_.bank_present(bank) ? mem_.bank_ptr(bank) : absent_bank;
-    };
-    const uint8_t* tvram = mem_.bank_ptr(0x38);
-    const uint8_t* pcg = mem_.bank_ptr(0x39);
+    VideoBanks banks;
+    for (int b = 0; b < BankedMemory::NUM_BANKS; ++b)
+        banks[b] = mem_.bank_present(b) ? mem_.bank_ptr(b) : absent_bank;
+
+    // Undo in reverse order on private copies of just the changed banks.
+    // Replaying forward below handles multiple writes to the same byte,
+    // including writes between two fetches of a wrapped or doubled row.
+    // Neither repeated renders nor skipped frames modify guest memory.
+    std::array<std::vector<uint8_t>, BankedMemory::NUM_BANKS> copies;
+    if (scanout) {
+        for (auto it = video_writes_.rbegin(); it != video_writes_.rend(); ++it) {
+            auto& bytes = copies[it->bank];
+            if (bytes.empty()) {
+                const uint8_t* src = banks[it->bank];
+                bytes.assign(src, src + BankedMemory::BANK_SIZE);
+                banks[it->bank] = bytes.data();
+            }
+            bytes[it->offset] = it->before;
+        }
+    }
+    auto change = scanout ? video_writes_.begin() : video_writes_.end();
+    const uint8_t* tvram = banks[0x38];
+    const uint8_t* pcg = banks[0x39];
     // Text2 plane (tvram +1000h) K=1 routes a cell to the kanji ROM font:
     // glyph byte address = L<<17 | A[16:11]<<11 | Text1<<3, one byte per
     // scanline, 16 lines per cell, address bit3 ignored (I/O map, block 38h)
@@ -185,6 +210,10 @@ void Mz2500::render(uint8_t* rgba) const {
     uint32_t cg_row = 0;
     bool cg_fixed = false;
     for (int y = 0; y < 400; y++) {
+        while (change != video_writes_.end() && change->first_line <= y) {
+            copies[change->bank][change->offset] = change->after;
+            ++change;
+        }
         const RasterLineState& state = raster_line_[y];
         const uint8_t* crtc = state.crtc;
         const uint8_t* gde = state.gde;
@@ -192,7 +221,7 @@ void Mz2500::render(uint8_t* rgba) const {
 
         const int line_mode = decode_display_compat_mode(crtc[0x0F]);
         if (line_mode == 1 || line_mode == 2) {
-            render_compat_line(row, y, line_mode);
+            render_compat_line(row, y, line_mode, banks);
             continue;
         }
 
@@ -254,8 +283,7 @@ void Mz2500::render(uint8_t* rgba) const {
         const uint8_t* plane_bank[4][4];
         for (int p = 0; p < 4; p++)
             for (int q = 0; q < 4; q++)
-                plane_bank[p][q] = graphics_bank(
-                    gde_plane_bank(p, (uint32_t)q << 13, gmode));
+                plane_bank[p][q] = banks[gde_plane_bank(p, (uint32_t)q << 13, gmode)];
 
         const bool text80 = (state.pio_a & 0x20) != 0;
         const int text_cols = text80 ? 80 : 40;
