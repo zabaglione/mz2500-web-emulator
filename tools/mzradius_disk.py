@@ -5,12 +5,13 @@ from pathlib import Path
 from zipfile import ZipFile
 
 DISK = Path(__file__).resolve().parents[1] / "web/dist/MZRADIUS.d88"
-SHA256 = "0a11cf07fda8a0828d0141367ea3d69cee18315dd619d2cbf17846e4b7c33217"
+VERSION = "V1.0.0-r1"
+SHA256 = "983a4feb3a5626404ad515789cb2fa4ae9531f65fbc555950c8465ccfa1e3497"
 
 
 def verify(data: bytes) -> None:
     if len(data) != 697008 or sha256(data).hexdigest() != SHA256:
-        raise SystemExit("Expected the MZRADIUS V1.0.0 free disk")
+        raise SystemExit(f"Expected the MZRADIUS {VERSION} free disk")
 
 
 def bundle(archive: Path | None = None) -> None:
@@ -32,4 +33,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, nargs="?", help="Free BOOTH ZIP. Omit to verify the bundled disk.")
     bundle(parser.parse_args().archive)
-    print("MZRADIUS V1.0.0 free disk SHA-256 OK")
+    print(f"MZRADIUS {VERSION} free disk SHA-256 OK")

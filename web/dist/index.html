@@ -12,21 +12,23 @@
 <meta property="og:description" content="標準形式と特殊フォーマットのD88をブラウザ内に保存して使えるMZ-2500エミュレータ。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2216%22 fill=%22%23101214%22/><path fill=%22%23d3b25c%22 d=%22M15 75V25h15l20 25 20-25h15v50H70V48L50 72 30 48v27z%22/></svg>">
-<link rel="stylesheet" href="style.css?v=20270102085902">
+<link rel="stylesheet" href="style.css?v=20270102230148">
 </head>
 <body>
 <main>
-  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20270102085902</span></h1>
+  <h1>MZ-2500 <span class="sub">WEB EMULATOR</span> <span class="build">BUILD 20270102230148</span></h1>
   <div id="layout">
   <aside id="left-pane">
   <details id="help-config" class="help-menu">
     <summary>ヘルプ</summary>
     <details class="help-topic">
       <summary>同梱ゲームの遊び方</summary>
-      <p><strong>MZRADIUS V1.0.0</strong> は横スクロールシューティングです。画面下の
+      <p><strong>MZRADIUS V1.0.0-r1</strong> は横スクロールシューティングです。画面下の
         <strong>MZRADIUS</strong> で無償版の全8面をROMなしで遊べます。
         タイトルと格納庫でそれぞれSpaceを押して離すと出撃します。矢印キーかテンキーで移動、
         ZまたはSpaceで連射、Xで強化・回復、Enterで一時停止と再開。パッドではAで決定・連射、Bで強化・回復です。</p>
+      <p class="fine">ステージクリア後のロード画面で文字が崩れる不具合を修正しました。
+        ゲームのタイトル画面には引き続きV1.0.0と表示されます。</p>
       <p class="fine">起動中だけRAM 256KB、VRAM 128KB、MZ-1M10を有効にします。
         MZ-2520では起動できません。
         <a href="https://zabaglione.booth.pm/items/9605865" target="_blank" rel="noopener">BOOTHの無償版にD88と取扱説明書を収録</a>。</p>
@@ -199,7 +201,7 @@
       パーティション表を内蔵IPLが直接読むため、ROM不要）。イメージ単体は
       <a href="https://github.com/zabaglione/cpm-mz2500" target="_blank"
       rel="noopener">cpm-mz2500</a> で配布しています。</p>
-    <p class="fine"><a href="mz2500-migration-kit.zip?v=20270102085902" download>
+    <p class="fine"><a href="mz2500-migration-kit.zip?v=20270102230148" download>
       CP/M 3 移行キット / Migration kit (ZIP)</a><br>
       起動FD・MIGRATE・FORMAT・操作手順を同梱。ZIP内のcpm_migrate.d88をFDD Aへ読み込み、
       2500モードでIPLから起動してください。 / Includes the boot FD, MIGRATE, FORMAT and instructions.
@@ -646,10 +648,10 @@
 <dialog id="hw-dialog" aria-label="Hardware configuration">
   <form method="dialog"><button type="submit" autofocus>Done</button></form>
 </dialog>
-<script>window.BUILD_ID = "20270102085902";</script>
-<script src="hardware.js?v=20270102085902"></script>
-<script src="mz2500w.js?v=20270102085902"></script>
-<script src="cpm-system.js?v=20270102085902"></script>
-<script src="emulator.js?v=20270102085902"></script>
+<script>window.BUILD_ID = "20270102230148";</script>
+<script src="hardware.js?v=20270102230148"></script>
+<script src="mz2500w.js?v=20270102230148"></script>
+<script src="cpm-system.js?v=20270102230148"></script>
+<script src="emulator.js?v=20270102230148"></script>
 </body>
 </html>

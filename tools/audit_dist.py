@@ -61,7 +61,7 @@ def main() -> None:
         sys.exit("Unexpected VESPERBANE disk")
     print("VESPERBANE V1.0.0 SHA-256 OK")
     mzradius_disk.verify((DIST / "MZRADIUS.d88").read_bytes())
-    print("MZRADIUS V1.0.0 free disk SHA-256 OK")
+    print(f"MZRADIUS {mzradius_disk.VERSION} free disk SHA-256 OK")
     neko_disk.verify(neko_disk.DISK.read_bytes())
     print("NEKO CAN RUN 2.0.0 SHA-256 OK")
     kitsune_disk.verify((DIST / "KITSUNE.d88").read_bytes())
